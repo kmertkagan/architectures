@@ -1,0 +1,351 @@
+# Software Architecture Learning Lab
+
+One e-commerce / order management system, implemented **eight times** with eight different architectures
+and patterns. Same business capabilities, same API shape where it makes sense, deliberately different
+structure.
+
+The purpose is not to declare a winner. It is to make architectural trade-offs tangible: you can read the
+same checkout flow in a layered monolith, a clean-architecture codebase, a modular monolith, an
+event-driven system, microservices, a CQRS model and an outbox/saga implementation, and feel what each
+one costs.
+
+> Each implementation is independent. There is **no shared application code** between phase directories.
+> Duplication is intentional: each phase must be readable on its own.
+
+---
+
+## Table of Contents
+
+1. [The Business System](#1-the-business-system)
+2. [The Implementations](#2-the-implementations)
+3. [Comparison Table](#3-comparison-table)
+4. [Key Comparisons](#4-key-comparisons)
+5. [Repository Layout](#5-repository-layout)
+6. [Technology Choices](#6-technology-choices)
+7. [How to Use This Lab](#7-how-to-use-this-lab)
+8. [Documentation Conventions](#8-documentation-conventions)
+9. [Roadmap](#9-roadmap)
+
+---
+
+## 1. The Business System
+
+Every phase implements the same core capabilities:
+
+| Capability | Behavior |
+|---|---|
+| Customers | Create, read, partially update. One cart per customer. |
+| Products | Create, list, search, read, update, set stock. |
+| Cart | Add, merge, change quantity, remove, compute total from current prices. |
+| Checkout | Convert cart to order, snapshot prices, reserve stock, simulate payment. |
+| Payments | Simulated provider: approve, decline, store reference, refund on cancellation. |
+| Orders | Details, history, cancellation, fulfilment status transitions. |
+| Inventory | Atomic reservation, restoration on decline/cancel, oversell prevention. |
+| Notifications | Simulated emails recorded and inspectable through the API. |
+
+### Shared business rules
+
+These rules are the invariant across all eight implementations. They are what makes the comparison fair.
+
+1. **Money is exact.** Stored as integer minor units, exposed as `Decimal`.
+2. **Order history is immutable.** Order lines snapshot the product name and unit price.
+3. **The cart is intent, not a reservation.** Stock is reserved only at checkout.
+4. **Overselling is impossible.** Stock reservation is atomic at the storage level.
+5. **A declined payment must not consume stock.** It is restored before the failure is reported.
+6. **Cancellation happens once.** It restores stock and refunds the successful payment exactly once.
+7. **Fulfilment is a state machine.** `CONFIRMED → SHIPPED → DELIVERED`; cancellation is a separate use
+   case because it has inventory and financial side effects.
+8. **The client never supplies prices or totals.** The server computes them.
+
+### Payment simulation
+
+No real gateway. Any card number ending in `0002` is declined; everything else is approved:
+
+```
+4242 4242 4242 4242  -> approved
+4000 0000 0000 0002  -> declined
+```
+
+---
+
+## 2. The Implementations
+
+| # | Directory | Architecture / pattern | Status |
+|---|---|---|---|
+| 01 | [`01-layered-architecture/`](01-layered-architecture/) | Layered architecture (router → service → repository → model) | **Implemented** |
+| 02 | `02-clean-architecture/` | Clean Architecture (domain, use cases, ports, adapters) | Planned |
+| 03 | `03-hexagonal-architecture/` | Hexagonal / Ports & Adapters | Planned |
+| 04 | `04-modular-monolith/` | Modular monolith with explicit module boundaries | Planned |
+| 05 | `05-event-driven/` | Event-driven architecture with RabbitMQ | Planned |
+| 06 | `06-microservices/` | Microservices with independent services and data | Planned |
+| 07 | `07-cqrs/` | CQRS with separated read and write models | Planned |
+| 08 | `08-advanced-patterns/` | Outbox, saga, idempotency, Redis caching | Planned |
+
+Each directory contains:
+
+- runnable source code,
+- `README.md` in English,
+- `README.tr.md` in Turkish with the same content,
+- tests that prove the business rules.
+
+Planned phases are added one at a time. A phase is only listed as implemented when its code runs and its
+tests pass. Documentation is written after the code, against the behavior that actually exists.
+
+---
+
+## 3. Comparison Table
+
+The table grows as phases are completed. The Phase 1 row is measured against the real code; planned rows
+currently record the intended learning focus, not verified results.
+
+| Architecture | Main idea | Complexity | Maintainability | Scalability | Testability | Infrastructure | Best use cases |
+|---|---|---|---|---|---|---|---|
+| **01 Layered** | Split code into HTTP, business, persistence and data layers; dependencies point down | Low | Good for CRUD; degrades when the domain is complex | Vertical only; one deployable, one database | Fair: pure rules are easy, use cases need a real DB | Python process + SQLite | Internal tools, admin backends, MVPs, CRUD-heavy systems |
+| **02 Clean** | Business entities and use cases in the center; frameworks and DB at the edge | Medium | High: rules survive framework and DB changes | Vertical; deployment can be split later | High: use cases testable with fakes | Python process + SQLite | Long-lived products with non-trivial business rules |
+| **03 Hexagonal** | Explicit ports and adapters around an application core | Medium | High: adapters are swappable per side | Vertical; adapters scale independently | High: driven and driving adapters are replaceable | Python process + SQLite | Systems with multiple transports or storage backends |
+| **04 Modular Monolith** | One deployment, strong module boundaries and module-owned data | Medium–High | High if boundaries are enforced | Horizontal per module (scaled copies) | High within a module; contract tests at boundaries | One process + one DB with module schemas | Teams that want microservice discipline without distributed operations |
+| **05 Event-Driven** | Modules/services communicate through events on a broker | High | Medium: flows are decoupled but harder to trace | High: consumers scale independently | Medium: needs broker and async test harness | RabbitMQ + workers + DB | Notifications, integrations, workflows with several consumers |
+| **06 Microservices** | Independently deployable services with their own data | Very high | Medium: local reasoning is easy, global reasoning is hard | Highest: independent scaling and deployment | High per service, hard end-to-end | Broker, multiple DBs, service discovery, observability | Large organizations with independent teams and scaling needs |
+| **07 CQRS** | Separate write model and read model, each optimized | High | Medium: two models to keep consistent | High: reads and writes scale separately | Medium: two sides to test plus projection correctness | DB + read store/projections | Read-heavy systems, dashboards, complex query needs |
+| **08 Advanced** | Outbox for reliable events, saga for distributed transactions, idempotency, Redis cache | Very high | Medium: more moving parts, but failures are explicit | High | Medium–High: failure paths must be tested deliberately | RabbitMQ, Redis, DB, workers | Payment flows, distributed transactions, at-least-once delivery |
+
+Complexity is measured in concepts a new developer must learn before making a safe change, not in lines
+of code.
+
+---
+
+## 4. Key Comparisons
+
+These are the questions the lab exists to answer. Each is introduced here and demonstrated in the phase
+where the code can actually prove it. Links are added as phases land.
+
+### Layered vs Clean Architecture
+
+Layered architecture organizes code by **technical layer** (HTTP, business, SQL). Clean Architecture
+organizes code by **distance from the domain**: entities and use cases in the center, frameworks and
+databases at the edge, with dependencies pointing inward.
+
+The practical difference appears when you change infrastructure. In Phase 1, a service imports
+SQLAlchemy's `Session` and commits transactions itself; in Phase 2, a use case depends on repository
+interfaces and the ORM lives in an adapter. Phase 1 tests need SQLite; Phase 2 use-case tests can use
+in-memory fakes.
+
+Layered is cheaper to start. Clean is cheaper to keep when the domain and the number of integrations grow.
+
+### Clean vs Hexagonal Architecture
+
+They share the same core idea: the domain must not depend on delivery mechanisms or storage. Hexagonal
+makes the boundary explicit with **ports** (interfaces) and **adapters** (implementations), and treats
+every external actor symmetrically: HTTP, CLI, message consumer, database, payment provider.
+
+Clean Architecture is a layered onion with named rings and use-case interactors. Hexagonal is a core with
+a left side (driving adapters) and a right side (driven adapters). In practice, most Hexagonal codebases
+are Clean codebases with different vocabulary. The useful distinction is what each emphasizes: Clean
+emphasizes dependency direction and use-case boundaries; Hexagonal emphasizes symmetry and replaceable
+adapters.
+
+### Modular Monolith vs Microservices
+
+Both enforce module boundaries. A modular monolith keeps them **in one process and one deployment**; a
+microservice architecture puts each module in **its own process and often its own database**.
+
+Microservices buy independent deployment, independent scaling and failure isolation, and pay with network
+calls, partial failure, distributed transactions, versioned contracts, duplicate data and operational
+overhead. A modular monolith gets most of the design discipline (explicit contracts, module-owned data, no
+reaching into another module's tables) without the distributed systems tax.
+
+The right question is not "monolith or microservices" but "how strong do the boundaries need to be, and
+who needs to deploy independently?"
+
+### Synchronous vs Asynchronous
+
+Synchronous calls are simple: the caller knows success or failure immediately, and one transaction can
+cover the work. They also couple availability and latency: if the callee is slow or down, the caller is
+slow or down.
+
+Asynchronous messaging decouples time and availability, enables retries and multiple consumers, and makes
+partial failure normal. The cost is eventual consistency: the caller gets an acknowledgement, not a
+result. Bugs become timing-dependent, and debugging spans a broker.
+
+Rule of thumb: use synchronous calls for queries and for operations whose outcome the user must know now;
+use asynchronous messages for side effects that can happen later (notifications, projections, analytics).
+
+### Message Queue vs Event Bus
+
+A **message queue** is point-to-point: a producer sends a command or job, one consumer processes it, and
+the message is removed. It is a work queue with competing consumers.
+
+An **event bus** is publish/subscribe: a producer publishes a fact, many subscribers may react, and the
+publisher does not know or care who listens. Adding a consumer does not change the producer.
+
+The distinction is intent. "Send an email" is a command for a queue. "OrderConfirmed happened" is an event
+for a bus. RabbitMQ can implement both with different exchange types, which is why the lab uses it in
+Phase 5 and shows the semantic difference rather than just the technology.
+
+### CQRS vs CRUD
+
+CRUD uses one model for reading and writing: the same tables, the same shape, the same code path. It is
+simple and works until reads and writes have different shapes, volumes or performance needs.
+
+CQRS separates the write model (commands, invariants, normalized state) from the read model (denormalized
+projections optimized for specific queries). The write side stays authoritative; the read side is derived
+and eventually consistent.
+
+CQRS is not a synonym for "better". It roughly doubles the model surface and requires projection
+maintenance, rebuilds and consistency thinking. Use it when read and write workloads genuinely diverge.
+
+### CQRS vs Event Sourcing
+
+CQRS separates **how you read** from **how you write**. Event sourcing changes **what you store**: instead
+of current state, you store the ordered sequence of events that produced it, and state is a fold over that
+sequence.
+
+They are often combined but independent. You can have CQRS with a normal state-stored write model
+(Phase 7), and you can have event sourcing without separate read models. Event sourcing gives a perfect
+audit log and temporal queries, and costs schema evolution for events, snapshots, replays and a steeper
+learning curve.
+
+### Saga vs Database Transactions
+
+A database transaction gives **atomicity across one database**: all writes commit or none do, with
+isolation. It cannot span services without distributed transactions, which are operationally expensive and
+rarely supported end to end.
+
+A saga replaces atomicity with **a sequence of local transactions plus compensating actions**. If step 3
+fails, steps 1 and 2 are undone by explicit compensations (refund, release stock). There is no isolation:
+intermediate states are visible, so you need idempotency and careful ordering.
+
+Use a transaction when the work fits in one database. Use a saga when it genuinely spans services, and
+accept that you are trading consistency guarantees for availability and independence.
+
+### Outbox vs Direct Publishing
+
+Direct publishing writes to the database and publishes to the broker as two separate operations. If the
+process crashes between them, the event is lost or the database write is lost while the event exists:
+the classic dual-write problem.
+
+The **outbox pattern** writes the business change and the event row in the **same database transaction**.
+A separate relay reads unpublished outbox rows and publishes them, marking them as sent. Delivery becomes
+at-least-once, so consumers must be idempotent, but the business change and the event can no longer
+disagree.
+
+Phase 5 shows direct publishing and its failure mode; Phase 8 shows the outbox fix.
+
+---
+
+## 5. Repository Layout
+
+```text
+architecture/
+├── README.md                       # this file
+├── README.tr.md                    # Turkish version
+├── .gitignore
+│
+├── 01-layered-architecture/        # implemented
+│   ├── app/
+│   ├── tests/
+│   ├── README.md
+│   ├── README.tr.md
+│   ├── requirements.txt
+│   └── pytest.ini
+│
+├── 02-clean-architecture/          # planned
+├── 03-hexagonal-architecture/      # planned
+├── 04-modular-monolith/            # planned
+├── 05-event-driven/                # planned
+├── 06-microservices/               # planned
+├── 07-cqrs/                        # planned
+└── 08-advanced-patterns/           # planned
+```
+
+Directories 02–08 are created when their phase starts. Empty placeholders would suggest progress that
+does not exist.
+
+---
+
+## 6. Technology Choices
+
+| Concern | Choice | Why |
+|---|---|---|
+| Language | Python 3.12+ | Readable, concise, widely understood; keeps the architecture visible instead of buried in boilerplate |
+| Web framework | FastAPI | Typed DTOs, dependency injection, OpenAPI docs out of the box |
+| ORM | SQLAlchemy 2.x | Real transaction and constraint semantics; works with SQLite and PostgreSQL |
+| Validation | Pydantic 2.x | Request/response contracts and explicit validation errors |
+| Database | SQLite (Phase 1, default) | Zero setup; PostgreSQL where a phase's lesson requires it |
+| Tests | Pytest + HTTPX | Fast in-process tests, fixtures, clear assertions |
+| Messaging | RabbitMQ (Phase 5+) | Real broker semantics: queues, exchanges, routing, acknowledgements |
+| Cache | Redis (Phase 8 only) | Demonstrates cache-aside and invalidation where it is justified |
+| Migrations | Alembic (when schema evolution matters) | `create_all()` is not a deployment strategy |
+
+### Explicitly excluded
+
+- **Docker / Compose / Kubernetes.** The lab is about architecture, not container orchestration; every
+  phase runs as local processes.
+- **Shared libraries between phases.** Each phase must be readable alone. Duplicated helpers are cheaper
+  than hidden coupling in a teaching repository.
+- **Authentication and authorization.** Out of scope for all phases unless a phase's lesson requires it;
+  it would add noise without changing the architectural comparison.
+- **Cloud services.** Everything runs locally.
+
+---
+
+## 7. How to Use This Lab
+
+### If you are learning architecture
+
+1. Read Phase 1 completely and run it. Use `/docs` to execute the checkout and cancellation flows.
+2. Break it: remove `selectinload`, use a float price, replace the conditional stock update with
+   check-then-act, and watch the tests fail. The failure is the lesson.
+3. Read Phase 2 and compare the same checkout use case. Ask what became easier and what became harder.
+4. Continue in order. Each phase's README has a "Comparison With Previous Implementations" section and
+   exercises that build on the previous one.
+
+### If you are evaluating a design for your own system
+
+Read the comparison table, then read the phase whose constraints match yours. Pay more attention to the
+"Disadvantages" and "When should we NOT use this" sections than to the advantages; they are where the
+real decision lives.
+
+### If you are reviewing the code
+
+Each phase is standalone. Start from its README, then read the five files listed under "Where to look
+first". Every phase has a test suite that encodes the shared business rules, which makes cross-phase
+behavioral comparison possible.
+
+---
+
+## 8. Documentation Conventions
+
+- Every phase README uses the **same 24-section structure** so phases can be read side by side.
+- English (`README.md`) and Turkish (`README.tr.md`) versions carry the same content.
+- Diagrams are Mermaid and render on GitHub.
+- Code snippets are taken from the working implementation, not invented.
+- Status codes, paths and error codes in the docs are verified against the code and tests.
+- Limitations are documented as limitations. A deliberate simplification is labeled as such, never
+  presented as a best practice.
+
+---
+
+## 9. Roadmap
+
+| Phase | Focus | What it should make obvious |
+|---|---|---|
+| 01 | Layered | Where code belongs; the cost of services knowing the ORM |
+| 02 | Clean | Dependency inversion; testing use cases without a database |
+| 03 | Hexagonal | Symmetric adapters; multiple transports on one core |
+| 04 | Modular Monolith | Strong boundaries without distributed operations |
+| 05 | Event-Driven | Decoupling side effects; eventual consistency and direct-publish failure |
+| 06 | Microservices | Independent deployment; the real cost of distribution |
+| 07 | CQRS | Read/write divergence; projections and their consistency |
+| 08 | Advanced | Outbox, saga, idempotency, caching under failure |
+
+Each phase stops for review before the next one begins. The repository is built incrementally on purpose:
+an architecture lab that is generated all at once teaches much less than one where each decision is made
+in front of you.
+
+---
+
+## Start Here
+
+→ [Phase 1 — Layered Architecture](01-layered-architecture/README.md) ·
+[Türkçe](01-layered-architecture/README.tr.md)
