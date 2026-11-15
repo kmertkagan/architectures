@@ -2361,3 +2361,6 @@ exactly which lines in Phase 2 still named an implementation, and what it cost t
 
 → [Phase 2 — Clean Architecture](../02-clean-architecture/README.md) ·
 [Türkçe](README.tr.md)
+
+→ [Phase 4 — Modular Monolith](../04-modular-monolith/README.md) ·
+[Türkçe](../04-modular-monolith/README.tr.md)

@@ -2378,6 +2378,9 @@ olarak görmektir.
 → [Aşama 2 — Clean Architecture](../02-clean-architecture/README.tr.md) ·
 [English](README.md)
 
+→ [Aşama 4 — Modüler Monolit](../04-modular-monolith/README.tr.md) ·
+[English](../04-modular-monolith/README.md)
+
 
 
 

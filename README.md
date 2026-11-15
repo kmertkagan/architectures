@@ -75,7 +75,7 @@ No real gateway. Any card number ending in `0002` is declined; everything else i
 | 01 | [`01-layered-architecture/`](01-layered-architecture/) | Layered architecture (router → service → repository → model) | **Implemented** |
 | 02 | [`02-clean-architecture/`](02-clean-architecture/) | Clean Architecture (domain, use cases, ports, adapters) | **Implemented** |
 | 03 | [`03-hexagonal-architecture/`](03-hexagonal-architecture/) | Hexagonal / Ports & Adapters | **Implemented** |
-| 04 | `04-modular-monolith/` | Modular monolith with explicit module boundaries | Planned |
+| 04 | [`04-modular-monolith/`](04-modular-monolith/) | Modular monolith with explicit module boundaries | **Implemented** |
 | 05 | `05-event-driven/` | Event-driven architecture with RabbitMQ | Planned |
 | 06 | `06-microservices/` | Microservices with independent services and data | Planned |
 | 07 | `07-cqrs/` | CQRS with separated read and write models | Planned |
@@ -95,8 +95,8 @@ tests pass. Documentation is written after the code, against the behavior that a
 
 ## 3. Comparison Table
 
-The table grows as phases are completed. The Phase 1, Phase 2 and Phase 3 rows are measured against the
-real code; planned rows currently record the intended learning focus, not verified results.
+The table grows as phases are completed. The Phase 1, Phase 2, Phase 3 and Phase 4 rows are measured
+against the real code; planned rows currently record the intended learning focus, not verified results.
 
 | Architecture | Main idea | Complexity | Maintainability | Scalability | Testability | Infrastructure | Best use cases |
 |---|---|---|---|---|---|---|---|
@@ -119,10 +119,14 @@ of code.
 | 01 Layered | 49 | 1,793 | 18 | 1,148 | 87 |
 | 02 Clean | 58 | 3,233 | 29 | 2,033 | 118 |
 | 03 Hexagonal | 63 | 3,650 | 35 | 2,471 | 161 |
+| 04 Modular Monolith | 62 | 3,159 | 24 | 1,635 | 138 |
 
 The numbers are counted from `app/**/*.py` and `tests/**/*.py` respectively. They are not a quality
 score; they show what each boundary costs. Hexagonal adds about 13% more application code and 22% more
 test code than Clean, in exchange for explicit ports, a second transport and adapter-substitution tests.
+Modular Monolith is slightly smaller than Hexagonal because it dropped the CLI adapter and the
+port-per-operation layer, but it carries more boundary-specific tests than the layered version: removing
+a transport is a size win, while enforcing contracts and table ownership is a testing cost.
 
 ---
 
@@ -168,6 +172,11 @@ reaching into another module's tables) without the distributed systems tax.
 
 The right question is not "monolith or microservices" but "how strong do the boundaries need to be, and
 who needs to deploy independently?"
+
+Phase 4 answers the first half of that question in code: four modules, one contract file per module,
+prefixed tables, no cross-module foreign keys and a single request-scoped transaction. Phase 6 keeps the
+same capabilities but gives each module its own process and database, which is exactly when the cheap
+atomic checkout turns into a saga or an outbox workflow.
 
 ### Synchronous vs Asynchronous
 
@@ -277,14 +286,21 @@ architecture/
 │   ├── requirements.txt
 │   └── pytest.ini
 │
-├── 04-modular-monolith/            # planned
+├── 04-modular-monolith/            # implemented
+│   ├── app/                        # shared, modules/{customers,catalog,ordering,notifications}, api
+│   ├── tests/
+│   ├── README.md
+│   ├── README.tr.md
+│   ├── requirements.txt
+│   └── pytest.ini
+│
 ├── 05-event-driven/                # planned
 ├── 06-microservices/               # planned
 ├── 07-cqrs/                        # planned
 └── 08-advanced-patterns/           # planned
 ```
 
-Directories 04–08 are created when their phase starts. Empty placeholders would suggest progress that
+Directories 05–08 are created when their phase starts. Empty placeholders would suggest progress that
 does not exist.
 
 ---
@@ -381,3 +397,6 @@ in front of you.
 
 → [Phase 3 — Hexagonal Architecture](03-hexagonal-architecture/README.md) ·
 [Türkçe](03-hexagonal-architecture/README.tr.md)
+
+→ [Phase 4 — Modular Monolith](04-modular-monolith/README.md) ·
+[Türkçe](04-modular-monolith/README.tr.md)

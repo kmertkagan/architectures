@@ -75,7 +75,7 @@ Gerçek gateway yok. Sonu `0002` ile biten her kart numarası reddedilir; diğer
 | 01 | [`01-layered-architecture/`](01-layered-architecture/) | Katmanlı mimari (router → service → repository → model) | **Uygulandı** |
 | 02 | [`02-clean-architecture/`](02-clean-architecture/) | Clean Architecture (domain, use case'ler, portlar, adapter'lar) | **Uygulandı** |
 | 03 | [`03-hexagonal-architecture/`](03-hexagonal-architecture/) | Hexagonal / Ports & Adapters | **Uygulandı** |
-| 04 | `04-modular-monolith/` | Açık modül sınırları olan modüler monolit | Planlandı |
+| 04 | [`04-modular-monolith/`](04-modular-monolith/) | Açık modül sınırları olan modüler monolit | **Uygulandı** |
 | 05 | `05-event-driven/` | RabbitMQ ile olay tabanlı mimari | Planlandı |
 | 06 | `06-microservices/` | Bağımsız servisler ve bağımsız veri | Planlandı |
 | 07 | `07-cqrs/` | Okuma ve yazma modelleri ayrılmış CQRS | Planlandı |
@@ -95,7 +95,7 @@ olarak listelenir. Dokümantasyon koddan sonra, gerçekte var olan davranışa g
 
 ## 3. Karşılaştırma Tablosu
 
-Tablo, aşamalar tamamlandıkça büyür. Aşama 1, Aşama 2 ve Aşama 3 satırları gerçek koda göre
+Tablo, aşamalar tamamlandıkça büyür. Aşama 1, Aşama 2, Aşama 3 ve Aşama 4 satırları gerçek koda göre
 doldurulmuştur; planlanan satırlar şu anda doğrulanmış sonuçları değil, hedeflenen öğrenme odağını kaydeder.
 
 | Mimari | Ana fikir | Karmaşıklık | Bakım kolaylığı | Ölçeklenebilirlik | Test edilebilirlik | Altyapı | En uygun kullanım |
@@ -119,10 +119,14 @@ gereken kavram sayısıyla ölçülür.
 | 01 Katmanlı | 49 | 1.793 | 18 | 1.148 | 87 |
 | 02 Clean | 58 | 3.233 | 29 | 2.033 | 118 |
 | 03 Hexagonal | 63 | 3.650 | 35 | 2.471 | 161 |
+| 04 Modüler Monolit | 62 | 3.159 | 24 | 1.635 | 138 |
 
 Sayılar sırasıyla `app/**/*.py` ve `tests/**/*.py` üzerinden sayılmıştır. Bir kalite puanı değildirler;
 her sınırın maliyetini gösterirler. Hexagonal, açık port'lar, ikinci bir taşıma ve adapter ikame testleri
 karşılığında Clean'e göre yaklaşık %13 daha fazla uygulama kodu ve %22 daha fazla test kodu ekler.
+Modüler Monolit, CLI adapter'ını ve işlem başına port katmanını bıraktığı için Hexagonal'den biraz daha
+küçüktür; ama katmanlı sürümden daha fazla sınıra özgü test taşır: taşıma kaldırmak boyut kazancıdır,
+sözleşmeleri ve tablo sahipliğini zorlamak ise test maliyetidir.
 
 ---
 
@@ -168,6 +172,11 @@ modülün tablolarına uzanmama) dağıtık sistem vergisi olmadan elde eder.
 
 Doğru soru "monolit mi mikroservis mi" değil, "sınırlar ne kadar güçlü olmalı ve kim bağımsız dağıtım
 yapmalı?" sorusudur.
+
+Aşama 4 bu sorunun ilk yarısını kodla yanıtlar: dört modül, modül başına tek sözleşme dosyası, önekli
+tablolar, modüller arası yabancı anahtar yokluğu ve istek kapsamlı tek transaction. Aşama 6 aynı
+yetenekleri korur, ama her modüle kendi sürecini ve veritabanını verir; işte o noktada ucuz atomik
+checkout bir saga veya outbox iş akışına dönüşür.
 
 ### Senkron vs Asenkron
 
@@ -276,14 +285,21 @@ architecture/
 │   ├── requirements.txt
 │   └── pytest.ini
 │
-├── 04-modular-monolith/            # planlandı
+├── 04-modular-monolith/            # uygulandı
+│   ├── app/                        # shared, modules/{customers,catalog,ordering,notifications}, api
+│   ├── tests/
+│   ├── README.md
+│   ├── README.tr.md
+│   ├── requirements.txt
+│   └── pytest.ini
+│
 ├── 05-event-driven/                # planlandı
 ├── 06-microservices/               # planlandı
 ├── 07-cqrs/                        # planlandı
 └── 08-advanced-patterns/           # planlandı
 ```
 
-04–08 dizinleri aşamaları başladığında oluşturulur. Boş yer tutucular var olmayan bir ilerlemeyi
+05–08 dizinleri aşamaları başladığında oluşturulur. Boş yer tutucular var olmayan bir ilerlemeyi
 düşündürür.
 
 ---
@@ -379,3 +395,6 @@ anda üretilen bir mimari lab, her kararın gözünüzün önünde verildiği bi
 
 → [Aşama 3 — Hexagonal Architecture](03-hexagonal-architecture/README.tr.md) ·
 [English](03-hexagonal-architecture/README.md)
+
+→ [Aşama 4 — Modüler Monolit](04-modular-monolith/README.tr.md) ·
+[English](04-modular-monolith/README.md)
