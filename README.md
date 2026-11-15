@@ -73,7 +73,7 @@ No real gateway. Any card number ending in `0002` is declined; everything else i
 | # | Directory | Architecture / pattern | Status |
 |---|---|---|---|
 | 01 | [`01-layered-architecture/`](01-layered-architecture/) | Layered architecture (router → service → repository → model) | **Implemented** |
-| 02 | `02-clean-architecture/` | Clean Architecture (domain, use cases, ports, adapters) | Planned |
+| 02 | [`02-clean-architecture/`](02-clean-architecture/) | Clean Architecture (domain, use cases, ports, adapters) | **Implemented** |
 | 03 | `03-hexagonal-architecture/` | Hexagonal / Ports & Adapters | Planned |
 | 04 | `04-modular-monolith/` | Modular monolith with explicit module boundaries | Planned |
 | 05 | `05-event-driven/` | Event-driven architecture with RabbitMQ | Planned |
@@ -95,8 +95,8 @@ tests pass. Documentation is written after the code, against the behavior that a
 
 ## 3. Comparison Table
 
-The table grows as phases are completed. The Phase 1 row is measured against the real code; planned rows
-currently record the intended learning focus, not verified results.
+The table grows as phases are completed. The Phase 1 and Phase 2 rows are measured against the real code;
+planned rows currently record the intended learning focus, not verified results.
 
 | Architecture | Main idea | Complexity | Maintainability | Scalability | Testability | Infrastructure | Best use cases |
 |---|---|---|---|---|---|---|---|
@@ -249,7 +249,14 @@ architecture/
 │   ├── requirements.txt
 │   └── pytest.ini
 │
-├── 02-clean-architecture/          # planned
+├── 02-clean-architecture/          # implemented
+│   ├── app/                        # domain, application, infrastructure, presentation
+│   ├── tests/
+│   ├── README.md
+│   ├── README.tr.md
+│   ├── requirements.txt
+│   └── pytest.ini
+│
 ├── 03-hexagonal-architecture/      # planned
 ├── 04-modular-monolith/            # planned
 ├── 05-event-driven/                # planned
@@ -258,7 +265,7 @@ architecture/
 └── 08-advanced-patterns/           # planned
 ```
 
-Directories 02–08 are created when their phase starts. Empty placeholders would suggest progress that
+Directories 03–08 are created when their phase starts. Empty placeholders would suggest progress that
 does not exist.
 
 ---
@@ -349,3 +356,6 @@ in front of you.
 
 → [Phase 1 — Layered Architecture](01-layered-architecture/README.md) ·
 [Türkçe](01-layered-architecture/README.tr.md)
+
+→ [Phase 2 — Clean Architecture](02-clean-architecture/README.md) ·
+[Türkçe](02-clean-architecture/README.tr.md)

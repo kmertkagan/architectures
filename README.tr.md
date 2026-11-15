@@ -73,7 +73,7 @@ Gerçek gateway yok. Sonu `0002` ile biten her kart numarası reddedilir; diğer
 | # | Dizin | Mimari / desen | Durum |
 |---|---|---|---|
 | 01 | [`01-layered-architecture/`](01-layered-architecture/) | Katmanlı mimari (router → service → repository → model) | **Uygulandı** |
-| 02 | `02-clean-architecture/` | Clean Architecture (domain, use case'ler, portlar, adapter'lar) | Planlandı |
+| 02 | [`02-clean-architecture/`](02-clean-architecture/) | Clean Architecture (domain, use case'ler, portlar, adapter'lar) | **Uygulandı** |
 | 03 | `03-hexagonal-architecture/` | Hexagonal / Ports & Adapters | Planlandı |
 | 04 | `04-modular-monolith/` | Açık modül sınırları olan modüler monolit | Planlandı |
 | 05 | `05-event-driven/` | RabbitMQ ile olay tabanlı mimari | Planlandı |
@@ -95,8 +95,8 @@ olarak listelenir. Dokümantasyon koddan sonra, gerçekte var olan davranışa g
 
 ## 3. Karşılaştırma Tablosu
 
-Tablo, aşamalar tamamlandıkça büyür. Aşama 1 satırı gerçek koda göre doldurulmuştur; planlanan satırlar
-şu anda doğrulanmış sonuçları değil, hedeflenen öğrenme odağını kaydeder.
+Tablo, aşamalar tamamlandıkça büyür. Aşama 1 ve Aşama 2 satırları gerçek koda göre doldurulmuştur;
+planlanan satırlar şu anda doğrulanmış sonuçları değil, hedeflenen öğrenme odağını kaydeder.
 
 | Mimari | Ana fikir | Karmaşıklık | Bakım kolaylığı | Ölçeklenebilirlik | Test edilebilirlik | Altyapı | En uygun kullanım |
 |---|---|---|---|---|---|---|---|
@@ -248,7 +248,14 @@ architecture/
 │   ├── requirements.txt
 │   └── pytest.ini
 │
-├── 02-clean-architecture/          # planlandı
+├── 02-clean-architecture/          # uygulandı
+│   ├── app/                        # domain, application, infrastructure, presentation
+│   ├── tests/
+│   ├── README.md
+│   ├── README.tr.md
+│   ├── requirements.txt
+│   └── pytest.ini
+│
 ├── 03-hexagonal-architecture/      # planlandı
 ├── 04-modular-monolith/            # planlandı
 ├── 05-event-driven/                # planlandı
@@ -257,7 +264,7 @@ architecture/
 └── 08-advanced-patterns/           # planlandı
 ```
 
-02–08 dizinleri aşamaları başladığında oluşturulur. Boş yer tutucular var olmayan bir ilerlemeyi
+03–08 dizinleri aşamaları başladığında oluşturulur. Boş yer tutucular var olmayan bir ilerlemeyi
 düşündürür.
 
 ---
@@ -347,3 +354,6 @@ anda üretilen bir mimari lab, her kararın gözünüzün önünde verildiği bi
 
 → [Aşama 1 — Katmanlı Mimari](01-layered-architecture/README.tr.md) ·
 [English](01-layered-architecture/README.md)
+
+→ [Aşama 2 — Clean Architecture](02-clean-architecture/README.tr.md) ·
+[English](02-clean-architecture/README.md)
