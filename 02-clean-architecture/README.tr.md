@@ -2225,3 +2225,6 @@ satırlarının bağlaşım kodladığını ve bunları kaldırmanın neye mal o
 
 → [Aşama 1 — Katmanlı Mimari](../01-layered-architecture/README.tr.md) ·
 [English](README.md)
+
+→ [Aşama 3 — Hexagonal Architecture](../03-hexagonal-architecture/README.tr.md) ·
+[English](../03-hexagonal-architecture/README.md)

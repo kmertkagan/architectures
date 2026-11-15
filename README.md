@@ -74,7 +74,7 @@ No real gateway. Any card number ending in `0002` is declined; everything else i
 |---|---|---|---|
 | 01 | [`01-layered-architecture/`](01-layered-architecture/) | Layered architecture (router → service → repository → model) | **Implemented** |
 | 02 | [`02-clean-architecture/`](02-clean-architecture/) | Clean Architecture (domain, use cases, ports, adapters) | **Implemented** |
-| 03 | `03-hexagonal-architecture/` | Hexagonal / Ports & Adapters | Planned |
+| 03 | [`03-hexagonal-architecture/`](03-hexagonal-architecture/) | Hexagonal / Ports & Adapters | **Implemented** |
 | 04 | `04-modular-monolith/` | Modular monolith with explicit module boundaries | Planned |
 | 05 | `05-event-driven/` | Event-driven architecture with RabbitMQ | Planned |
 | 06 | `06-microservices/` | Microservices with independent services and data | Planned |
@@ -95,8 +95,8 @@ tests pass. Documentation is written after the code, against the behavior that a
 
 ## 3. Comparison Table
 
-The table grows as phases are completed. The Phase 1 and Phase 2 rows are measured against the real code;
-planned rows currently record the intended learning focus, not verified results.
+The table grows as phases are completed. The Phase 1, Phase 2 and Phase 3 rows are measured against the
+real code; planned rows currently record the intended learning focus, not verified results.
 
 | Architecture | Main idea | Complexity | Maintainability | Scalability | Testability | Infrastructure | Best use cases |
 |---|---|---|---|---|---|---|---|
@@ -111,6 +111,18 @@ planned rows currently record the intended learning focus, not verified results.
 
 Complexity is measured in concepts a new developer must learn before making a safe change, not in lines
 of code.
+
+### Measured size
+
+| Phase | Application files | Application lines (non-blank) | Test files | Test lines (non-blank) | Tests |
+|---|---:|---:|---:|---:|---:|
+| 01 Layered | 49 | 1,793 | 18 | 1,148 | 87 |
+| 02 Clean | 58 | 3,233 | 29 | 2,033 | 118 |
+| 03 Hexagonal | 63 | 3,650 | 35 | 2,471 | 161 |
+
+The numbers are counted from `app/**/*.py` and `tests/**/*.py` respectively. They are not a quality
+score; they show what each boundary costs. Hexagonal adds about 13% more application code and 22% more
+test code than Clean, in exchange for explicit ports, a second transport and adapter-substitution tests.
 
 ---
 
@@ -257,7 +269,14 @@ architecture/
 │   ├── requirements.txt
 │   └── pytest.ini
 │
-├── 03-hexagonal-architecture/      # planned
+├── 03-hexagonal-architecture/      # implemented
+│   ├── app/                        # core (domain, application, ports), adapters, composition
+│   ├── tests/
+│   ├── README.md
+│   ├── README.tr.md
+│   ├── requirements.txt
+│   └── pytest.ini
+│
 ├── 04-modular-monolith/            # planned
 ├── 05-event-driven/                # planned
 ├── 06-microservices/               # planned
@@ -265,7 +284,7 @@ architecture/
 └── 08-advanced-patterns/           # planned
 ```
 
-Directories 03–08 are created when their phase starts. Empty placeholders would suggest progress that
+Directories 04–08 are created when their phase starts. Empty placeholders would suggest progress that
 does not exist.
 
 ---
@@ -359,3 +378,6 @@ in front of you.
 
 → [Phase 2 — Clean Architecture](02-clean-architecture/README.md) ·
 [Türkçe](02-clean-architecture/README.tr.md)
+
+→ [Phase 3 — Hexagonal Architecture](03-hexagonal-architecture/README.md) ·
+[Türkçe](03-hexagonal-architecture/README.tr.md)

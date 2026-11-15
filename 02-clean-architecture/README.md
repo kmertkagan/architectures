@@ -2209,3 +2209,6 @@ Phase 1 encode coupling, and what it costs to remove them.
 
 → [Phase 1 — Layered Architecture](../01-layered-architecture/README.md) ·
 [Türkçe](README.tr.md)
+
+→ [Phase 3 — Hexagonal Architecture](../03-hexagonal-architecture/README.md) ·
+[Türkçe](../03-hexagonal-architecture/README.tr.md)

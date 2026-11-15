@@ -74,7 +74,7 @@ Gerçek gateway yok. Sonu `0002` ile biten her kart numarası reddedilir; diğer
 |---|---|---|---|
 | 01 | [`01-layered-architecture/`](01-layered-architecture/) | Katmanlı mimari (router → service → repository → model) | **Uygulandı** |
 | 02 | [`02-clean-architecture/`](02-clean-architecture/) | Clean Architecture (domain, use case'ler, portlar, adapter'lar) | **Uygulandı** |
-| 03 | `03-hexagonal-architecture/` | Hexagonal / Ports & Adapters | Planlandı |
+| 03 | [`03-hexagonal-architecture/`](03-hexagonal-architecture/) | Hexagonal / Ports & Adapters | **Uygulandı** |
 | 04 | `04-modular-monolith/` | Açık modül sınırları olan modüler monolit | Planlandı |
 | 05 | `05-event-driven/` | RabbitMQ ile olay tabanlı mimari | Planlandı |
 | 06 | `06-microservices/` | Bağımsız servisler ve bağımsız veri | Planlandı |
@@ -95,8 +95,8 @@ olarak listelenir. Dokümantasyon koddan sonra, gerçekte var olan davranışa g
 
 ## 3. Karşılaştırma Tablosu
 
-Tablo, aşamalar tamamlandıkça büyür. Aşama 1 ve Aşama 2 satırları gerçek koda göre doldurulmuştur;
-planlanan satırlar şu anda doğrulanmış sonuçları değil, hedeflenen öğrenme odağını kaydeder.
+Tablo, aşamalar tamamlandıkça büyür. Aşama 1, Aşama 2 ve Aşama 3 satırları gerçek koda göre
+doldurulmuştur; planlanan satırlar şu anda doğrulanmış sonuçları değil, hedeflenen öğrenme odağını kaydeder.
 
 | Mimari | Ana fikir | Karmaşıklık | Bakım kolaylığı | Ölçeklenebilirlik | Test edilebilirlik | Altyapı | En uygun kullanım |
 |---|---|---|---|---|---|---|---|
@@ -111,6 +111,18 @@ planlanan satırlar şu anda doğrulanmış sonuçları değil, hedeflenen öğr
 
 Karmaşıklık, kod satırıyla değil, güvenli bir değişiklik yapmadan önce yeni bir geliştiricinin öğrenmesi
 gereken kavram sayısıyla ölçülür.
+
+### Ölçülen boyut
+
+| Aşama | Uygulama dosyası | Uygulama satırı (boş olmayan) | Test dosyası | Test satırı (boş olmayan) | Test |
+|---|---:|---:|---:|---:|---:|
+| 01 Katmanlı | 49 | 1.793 | 18 | 1.148 | 87 |
+| 02 Clean | 58 | 3.233 | 29 | 2.033 | 118 |
+| 03 Hexagonal | 63 | 3.650 | 35 | 2.471 | 161 |
+
+Sayılar sırasıyla `app/**/*.py` ve `tests/**/*.py` üzerinden sayılmıştır. Bir kalite puanı değildirler;
+her sınırın maliyetini gösterirler. Hexagonal, açık port'lar, ikinci bir taşıma ve adapter ikame testleri
+karşılığında Clean'e göre yaklaşık %13 daha fazla uygulama kodu ve %22 daha fazla test kodu ekler.
 
 ---
 
@@ -256,7 +268,14 @@ architecture/
 │   ├── requirements.txt
 │   └── pytest.ini
 │
-├── 03-hexagonal-architecture/      # planlandı
+├── 03-hexagonal-architecture/      # uygulandı
+│   ├── app/                        # core (domain, application, ports), adapters, composition
+│   ├── tests/
+│   ├── README.md
+│   ├── README.tr.md
+│   ├── requirements.txt
+│   └── pytest.ini
+│
 ├── 04-modular-monolith/            # planlandı
 ├── 05-event-driven/                # planlandı
 ├── 06-microservices/               # planlandı
@@ -264,7 +283,7 @@ architecture/
 └── 08-advanced-patterns/           # planlandı
 ```
 
-03–08 dizinleri aşamaları başladığında oluşturulur. Boş yer tutucular var olmayan bir ilerlemeyi
+04–08 dizinleri aşamaları başladığında oluşturulur. Boş yer tutucular var olmayan bir ilerlemeyi
 düşündürür.
 
 ---
@@ -357,3 +376,6 @@ anda üretilen bir mimari lab, her kararın gözünüzün önünde verildiği bi
 
 → [Aşama 2 — Clean Architecture](02-clean-architecture/README.tr.md) ·
 [English](02-clean-architecture/README.md)
+
+→ [Aşama 3 — Hexagonal Architecture](03-hexagonal-architecture/README.tr.md) ·
+[English](03-hexagonal-architecture/README.md)
