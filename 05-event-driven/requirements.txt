@@ -1,0 +1,12 @@
+# Event-driven phase dependencies.
+# The stack is the same as Phase 4; the new piece is pika, the RabbitMQ client.
+# The default BROKER_BACKEND=memory keeps tests and local runs infrastructure-free.
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+SQLAlchemy>=2.0.30,<3.0
+pydantic>=2.8,<3.0
+pydantic-settings>=2.4,<3.0
+email-validator>=2.2,<3.0
+pika>=1.3,<2.0
+pytest>=8.3,<9.0
+httpx>=0.27,<1.0

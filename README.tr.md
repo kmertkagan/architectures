@@ -76,7 +76,7 @@ Gerçek gateway yok. Sonu `0002` ile biten her kart numarası reddedilir; diğer
 | 02 | [`02-clean-architecture/`](02-clean-architecture/) | Clean Architecture (domain, use case'ler, portlar, adapter'lar) | **Uygulandı** |
 | 03 | [`03-hexagonal-architecture/`](03-hexagonal-architecture/) | Hexagonal / Ports & Adapters | **Uygulandı** |
 | 04 | [`04-modular-monolith/`](04-modular-monolith/) | Açık modül sınırları olan modüler monolit | **Uygulandı** |
-| 05 | `05-event-driven/` | RabbitMQ ile olay tabanlı mimari | Planlandı |
+| 05 | [`05-event-driven/`](05-event-driven/) | RabbitMQ ile olay tabanlı mimari | **Uygulandı** |
 | 06 | `06-microservices/` | Bağımsız servisler ve bağımsız veri | Planlandı |
 | 07 | `07-cqrs/` | Okuma ve yazma modelleri ayrılmış CQRS | Planlandı |
 | 08 | `08-advanced-patterns/` | Outbox, saga, idempotency, Redis önbellekleme | Planlandı |
@@ -95,8 +95,8 @@ olarak listelenir. Dokümantasyon koddan sonra, gerçekte var olan davranışa g
 
 ## 3. Karşılaştırma Tablosu
 
-Tablo, aşamalar tamamlandıkça büyür. Aşama 1, Aşama 2, Aşama 3 ve Aşama 4 satırları gerçek koda göre
-doldurulmuştur; planlanan satırlar şu anda doğrulanmış sonuçları değil, hedeflenen öğrenme odağını kaydeder.
+Tablo, aşamalar tamamlandıkça büyür. Aşama 1–5 satırları gerçek koda göre doldurulmuştur; planlanan
+satırlar şu anda doğrulanmış sonuçları değil, hedeflenen öğrenme odağını kaydeder.
 
 | Mimari | Ana fikir | Karmaşıklık | Bakım kolaylığı | Ölçeklenebilirlik | Test edilebilirlik | Altyapı | En uygun kullanım |
 |---|---|---|---|---|---|---|---|
@@ -120,13 +120,17 @@ gereken kavram sayısıyla ölçülür.
 | 02 Clean | 58 | 3.233 | 29 | 2.033 | 118 |
 | 03 Hexagonal | 63 | 3.650 | 35 | 2.471 | 161 |
 | 04 Modüler Monolit | 62 | 3.159 | 24 | 1.635 | 138 |
+| 05 Olay Tabanlı | 69 | 3.785 | 25 | 2.014 | 159 |
 
 Sayılar sırasıyla `app/**/*.py` ve `tests/**/*.py` üzerinden sayılmıştır. Bir kalite puanı değildirler;
 her sınırın maliyetini gösterirler. Hexagonal, açık port'lar, ikinci bir taşıma ve adapter ikame testleri
 karşılığında Clean'e göre yaklaşık %13 daha fazla uygulama kodu ve %22 daha fazla test kodu ekler.
 Modüler Monolit, CLI adapter'ını ve işlem başına port katmanını bıraktığı için Hexagonal'den biraz daha
 küçüktür; ama katmanlı sürümden daha fazla sınıra özgü test taşır: taşıma kaldırmak boyut kazancıdır,
-sözleşmeleri ve tablo sahipliğini zorlamak ise test maliyetidir.
+sözleşmeleri ve tablo sahipliğini zorlamak ise test maliyetidir. Olay Tabanlı, aynı HTTP API için Modüler
+Monolit'ten boş olmayan uygulama satırlarında yaklaşık %20, boş olmayan test satırlarında %23 daha büyüktür:
+büyüme bir olay sözlüğü, iki broker adapter'ı, bir tüketici, bir worker ve onların hata modlarını sabitleyen
+testlerdir.
 
 ---
 
@@ -191,6 +195,11 @@ onay alır. Bug'lar zamanlamaya bağımlı hale gelir ve hata ayıklama broker'a
 Pratik kural: sorgular ve sonucu kullanıcının şimdi bilmesi gereken işlemler için senkron çağrı; sonradan
 olabilecek yan etkiler (bildirimler, projeksiyonlar, analitik) için asenkron mesaj kullanın.
 
+Aşama 5 bu çizgiyi tek bir ödeme akışının içinde çizer. Sipariş, stok rezervasyonu ve ödeme senkron kalır,
+çünkü onlar başarılı olmadan müşteriye "sipariş verildi" denemez. Onay e-postası, veritabanı commit'inden
+sonra tüketilen bir olay olur; böylece ödenmiş bir siparişi geri almadan başarısız olabilir veya gecikebilir.
+API yanıtı değişmez; yalnızca teslimat garantisi değişir.
+
 ### Mesaj Kuyruğu vs Olay Otobüsü (Event Bus)
 
 **Mesaj kuyruğu** noktadan noktaya çalışır: üretici bir komut veya iş gönderir, bir tüketici işler ve
@@ -202,6 +211,11 @@ mesaj kaldırılır. Yarışan tüketicileri olan bir iş kuyruğudur.
 Ayrım niyettedir. "E-posta gönder" bir kuyruk için komuttur. "OrderConfirmed gerçekleşti" bir otobüs
 için olaydır. RabbitMQ ikisini de farklı exchange tipleriyle uygulayabilir; bu yüzden lab Aşama 5'te
 yalnızca teknolojiyi değil, anlamsal farkı da gösterir.
+
+Aşama 5'in topolojisi bilinçli olarak en küçük olay otobüsüdür: bir topic exchange (`ecommerce.events`),
+olay tipi başına bir yönlendirme anahtarı (`order.placed`, `order.cancelled`) ve tüketici başına bir kalıcı
+kuyruk (`ecommerce.notifications`). İkinci bir tüketici aynı exchange'e bağlı kendi kuyruğunu alırdı; tek
+kuyruğu paylaşmak tüketicileri her olguyu almak yerine rekabete sokardı.
 
 ### CQRS vs CRUD
 
@@ -249,7 +263,12 @@ relay yayınlanmamış outbox satırlarını okur, yayınlar ve gönderildi olar
 at-least-once olur, bu yüzden tüketiciler idempotent olmalıdır, ama iş değişikliği ile olay artık
 birbiriyle çelişemez.
 
-Aşama 5 doğrudan yayınlamayı ve hata modunu gösterir; Aşama 8 outbox çözümünü gösterir.
+Aşama 5 doğrudan yayınlamayı ve hata modunu gösterir; Aşama 8 outbox çözümünü gösterir. Aşama 5'te iş
+yazımı önce commit edilir ve olay sonradan yayınlanır, böylece bir geri alma asla hayalet olay üretemez.
+Ters durum gerçektir ve test edilir: commit'ten sonra yayınlama başarısız olursa sipariş ve stok sağ kalır,
+bildirim kaybolur ve yayınlama bağımlılık teardown'ında gerçekleştiği için HTTP istemcisi `201`'i yine de
+almış olabilir. Aşama 5'te outbox tablosu, idempotency deposu ve yeniden denemeler yoktur; bu yokluklar
+gizlenmez, adlandırılır.
 
 ---
 
@@ -293,13 +312,20 @@ architecture/
 │   ├── requirements.txt
 │   └── pytest.ini
 │
-├── 05-event-driven/                # planlandı
+├── 05-event-driven/                # uygulandı
+│   ├── app/                        # shared, messaging, modules/{customers,catalog,ordering,notifications}, api
+│   ├── tests/
+│   ├── README.md
+│   ├── README.tr.md
+│   ├── requirements.txt
+│   └── pytest.ini
+│
 ├── 06-microservices/               # planlandı
 ├── 07-cqrs/                        # planlandı
 └── 08-advanced-patterns/           # planlandı
 ```
 
-05–08 dizinleri aşamaları başladığında oluşturulur. Boş yer tutucular var olmayan bir ilerlemeyi
+06–08 dizinleri aşamaları başladığında oluşturulur. Boş yer tutucular var olmayan bir ilerlemeyi
 düşündürür.
 
 ---
@@ -398,3 +424,6 @@ anda üretilen bir mimari lab, her kararın gözünüzün önünde verildiği bi
 
 → [Aşama 4 — Modüler Monolit](04-modular-monolith/README.tr.md) ·
 [English](04-modular-monolith/README.md)
+
+→ [Aşama 5 — Olay Tabanlı Mimari](05-event-driven/README.tr.md) ·
+[English](05-event-driven/README.md)

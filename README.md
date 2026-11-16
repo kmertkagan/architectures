@@ -76,7 +76,7 @@ No real gateway. Any card number ending in `0002` is declined; everything else i
 | 02 | [`02-clean-architecture/`](02-clean-architecture/) | Clean Architecture (domain, use cases, ports, adapters) | **Implemented** |
 | 03 | [`03-hexagonal-architecture/`](03-hexagonal-architecture/) | Hexagonal / Ports & Adapters | **Implemented** |
 | 04 | [`04-modular-monolith/`](04-modular-monolith/) | Modular monolith with explicit module boundaries | **Implemented** |
-| 05 | `05-event-driven/` | Event-driven architecture with RabbitMQ | Planned |
+| 05 | [`05-event-driven/`](05-event-driven/) | Event-driven architecture with RabbitMQ | **Implemented** |
 | 06 | `06-microservices/` | Microservices with independent services and data | Planned |
 | 07 | `07-cqrs/` | CQRS with separated read and write models | Planned |
 | 08 | `08-advanced-patterns/` | Outbox, saga, idempotency, Redis caching | Planned |
@@ -95,8 +95,8 @@ tests pass. Documentation is written after the code, against the behavior that a
 
 ## 3. Comparison Table
 
-The table grows as phases are completed. The Phase 1, Phase 2, Phase 3 and Phase 4 rows are measured
-against the real code; planned rows currently record the intended learning focus, not verified results.
+The table grows as phases are completed. The Phase 1–5 rows are measured against the real code; planned
+rows currently record the intended learning focus, not verified results.
 
 | Architecture | Main idea | Complexity | Maintainability | Scalability | Testability | Infrastructure | Best use cases |
 |---|---|---|---|---|---|---|---|
@@ -120,13 +120,17 @@ of code.
 | 02 Clean | 58 | 3,233 | 29 | 2,033 | 118 |
 | 03 Hexagonal | 63 | 3,650 | 35 | 2,471 | 161 |
 | 04 Modular Monolith | 62 | 3,159 | 24 | 1,635 | 138 |
+| 05 Event-Driven | 69 | 3,785 | 25 | 2,014 | 159 |
 
 The numbers are counted from `app/**/*.py` and `tests/**/*.py` respectively. They are not a quality
 score; they show what each boundary costs. Hexagonal adds about 13% more application code and 22% more
 test code than Clean, in exchange for explicit ports, a second transport and adapter-substitution tests.
 Modular Monolith is slightly smaller than Hexagonal because it dropped the CLI adapter and the
 port-per-operation layer, but it carries more boundary-specific tests than the layered version: removing
-a transport is a size win, while enforcing contracts and table ownership is a testing cost.
+a transport is a size win, while enforcing contracts and table ownership is a testing cost. Event-Driven
+is about 20% larger than Modular Monolith in non-blank application lines and 23% larger in non-blank test
+lines, for the same HTTP API: the growth is an event vocabulary, two broker adapters, a consumer, a
+worker and the tests that pin their failure modes.
 
 ---
 
@@ -191,6 +195,11 @@ result. Bugs become timing-dependent, and debugging spans a broker.
 Rule of thumb: use synchronous calls for queries and for operations whose outcome the user must know now;
 use asynchronous messages for side effects that can happen later (notifications, projections, analytics).
 
+Phase 5 draws that line inside one checkout. The order, stock reservation and payment stay synchronous
+because the customer cannot be told "order placed" before they succeed. The confirmation e-mail becomes
+an event consumed after the database commit, so it can fail or lag without undoing a paid order. The API
+response does not change; only the delivery guarantee does.
+
 ### Message Queue vs Event Bus
 
 A **message queue** is point-to-point: a producer sends a command or job, one consumer processes it, and
@@ -202,6 +211,11 @@ publisher does not know or care who listens. Adding a consumer does not change t
 The distinction is intent. "Send an email" is a command for a queue. "OrderConfirmed happened" is an event
 for a bus. RabbitMQ can implement both with different exchange types, which is why the lab uses it in
 Phase 5 and shows the semantic difference rather than just the technology.
+
+Phase 5's topology is deliberately the smallest event bus: one topic exchange (`ecommerce.events`), one
+routing key per event type (`order.placed`, `order.cancelled`) and one durable queue per consumer
+(`ecommerce.notifications`). A second consumer would get its own queue bound to the same exchange; sharing
+one queue would make the consumers compete instead of both receiving every fact.
 
 ### CQRS vs CRUD
 
@@ -250,7 +264,12 @@ A separate relay reads unpublished outbox rows and publishes them, marking them 
 at-least-once, so consumers must be idempotent, but the business change and the event can no longer
 disagree.
 
-Phase 5 shows direct publishing and its failure mode; Phase 8 shows the outbox fix.
+Phase 5 shows direct publishing and its failure mode; Phase 8 shows the outbox fix. In Phase 5 the
+business write commits first and the event is published afterwards, so a rollback can never emit a
+phantom event. The reverse case is real and is tested: if publishing fails after the commit, the order and
+stock survive, the notification is lost, and the HTTP client may still have received `201` because the
+publish happens in dependency teardown. Phase 5 has no outbox table, no idempotency store and no retries;
+those absences are named rather than hidden.
 
 ---
 
@@ -294,13 +313,20 @@ architecture/
 │   ├── requirements.txt
 │   └── pytest.ini
 │
-├── 05-event-driven/                # planned
+├── 05-event-driven/                # implemented
+│   ├── app/                        # shared, messaging, modules/{customers,catalog,ordering,notifications}, api
+│   ├── tests/
+│   ├── README.md
+│   ├── README.tr.md
+│   ├── requirements.txt
+│   └── pytest.ini
+│
 ├── 06-microservices/               # planned
 ├── 07-cqrs/                        # planned
 └── 08-advanced-patterns/           # planned
 ```
 
-Directories 05–08 are created when their phase starts. Empty placeholders would suggest progress that
+Directories 06–08 are created when their phase starts. Empty placeholders would suggest progress that
 does not exist.
 
 ---
@@ -400,3 +426,6 @@ in front of you.
 
 → [Phase 4 — Modular Monolith](04-modular-monolith/README.md) ·
 [Türkçe](04-modular-monolith/README.tr.md)
+
+→ [Phase 5 — Event-Driven Architecture](05-event-driven/README.md) ·
+[Türkçe](05-event-driven/README.tr.md)

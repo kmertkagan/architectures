@@ -2808,3 +2808,6 @@ contract, an ownership rule, a transaction decision and a test that fails when a
 ## Start Here
 
 ← [Phase 3 — Hexagonal Architecture](../03-hexagonal-architecture/README.md) · [Türkçe](README.tr.md)
+
+→ [Phase 5 — Event-Driven Architecture](../05-event-driven/README.md) ·
+[Türkçe](../05-event-driven/README.tr.md)

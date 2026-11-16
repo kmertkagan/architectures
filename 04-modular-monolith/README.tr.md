@@ -2798,3 +2798,6 @@ sözleşme, bir sahiplik kuralı, bir işlem kararı ve bunlardan biri ihlal edi
 ## Buradan Başlayın
 
 ← [Aşama 3 — Altıgen Mimari](../03-hexagonal-architecture/README.tr.md) · [English](README.md)
+
+→ [Aşama 5 — Olay Tabanlı Mimari](../05-event-driven/README.tr.md) ·
+[English](../05-event-driven/README.md)
