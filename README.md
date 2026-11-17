@@ -77,7 +77,7 @@ No real gateway. Any card number ending in `0002` is declined; everything else i
 | 03 | [`03-hexagonal-architecture/`](03-hexagonal-architecture/) | Hexagonal / Ports & Adapters | **Implemented** |
 | 04 | [`04-modular-monolith/`](04-modular-monolith/) | Modular monolith with explicit module boundaries | **Implemented** |
 | 05 | [`05-event-driven/`](05-event-driven/) | Event-driven architecture with RabbitMQ | **Implemented** |
-| 06 | `06-microservices/` | Microservices with independent services and data | Planned |
+| 06 | [`06-microservices/`](06-microservices/) | Microservices with independent services and data | **Implemented** |
 | 07 | `07-cqrs/` | CQRS with separated read and write models | Planned |
 | 08 | `08-advanced-patterns/` | Outbox, saga, idempotency, Redis caching | Planned |
 
@@ -95,7 +95,7 @@ tests pass. Documentation is written after the code, against the behavior that a
 
 ## 3. Comparison Table
 
-The table grows as phases are completed. The Phase 1–5 rows are measured against the real code; planned
+The table grows as phases are completed. The Phase 1–6 rows are measured against the real code; planned
 rows currently record the intended learning focus, not verified results.
 
 | Architecture | Main idea | Complexity | Maintainability | Scalability | Testability | Infrastructure | Best use cases |
@@ -105,7 +105,7 @@ rows currently record the intended learning focus, not verified results.
 | **03 Hexagonal** | Explicit ports and adapters around an application core | Medium | High: adapters are swappable per side | Vertical; adapters scale independently | High: driven and driving adapters are replaceable | Python process + SQLite | Systems with multiple transports or storage backends |
 | **04 Modular Monolith** | One deployment, strong module boundaries and module-owned data | Medium–High | High if boundaries are enforced | Horizontal per module (scaled copies) | High within a module; contract tests at boundaries | One process + one DB with module schemas | Teams that want microservice discipline without distributed operations |
 | **05 Event-Driven** | Modules/services communicate through events on a broker | High | Medium: flows are decoupled but harder to trace | High: consumers scale independently | Medium: needs broker and async test harness | RabbitMQ + workers + DB | Notifications, integrations, workflows with several consumers |
-| **06 Microservices** | Independently deployable services with their own data | Very high | Medium: local reasoning is easy, global reasoning is hard | Highest: independent scaling and deployment | High per service, hard end-to-end | Broker, multiple DBs, service discovery, observability | Large organizations with independent teams and scaling needs |
+| **06 Microservices** | Independently deployable services with their own data | Very high | Medium: local reasoning is easy, global reasoning is hard | Highest: independent scaling and deployment | High per service, hard end-to-end | Five databases + six processes + a gateway | Large organizations with independent teams and scaling needs |
 | **07 CQRS** | Separate write model and read model, each optimized | High | Medium: two models to keep consistent | High: reads and writes scale separately | Medium: two sides to test plus projection correctness | DB + read store/projections | Read-heavy systems, dashboards, complex query needs |
 | **08 Advanced** | Outbox for reliable events, saga for distributed transactions, idempotency, Redis cache | Very high | Medium: more moving parts, but failures are explicit | High | Medium–High: failure paths must be tested deliberately | RabbitMQ, Redis, DB, workers | Payment flows, distributed transactions, at-least-once delivery |
 
@@ -121,8 +121,9 @@ of code.
 | 03 Hexagonal | 63 | 3,650 | 35 | 2,471 | 161 |
 | 04 Modular Monolith | 62 | 3,159 | 24 | 1,635 | 138 |
 | 05 Event-Driven | 69 | 3,785 | 25 | 2,014 | 159 |
+| 06 Microservices | 86 | 5,375 | 18 | 2,079 | 111 |
 
-The numbers are counted from `app/**/*.py` and `tests/**/*.py` respectively. They are not a quality
+The numbers are counted from the production and test Python files of each phase. They are not a quality
 score; they show what each boundary costs. Hexagonal adds about 13% more application code and 22% more
 test code than Clean, in exchange for explicit ports, a second transport and adapter-substitution tests.
 Modular Monolith is slightly smaller than Hexagonal because it dropped the CLI adapter and the
@@ -130,7 +131,11 @@ port-per-operation layer, but it carries more boundary-specific tests than the l
 a transport is a size win, while enforcing contracts and table ownership is a testing cost. Event-Driven
 is about 20% larger than Modular Monolith in non-blank application lines and 23% larger in non-blank test
 lines, for the same HTTP API: the growth is an event vocabulary, two broker adapters, a consumer, a
-worker and the tests that pin their failure modes.
+worker and the tests that pin their failure modes. Microservices is about 42% larger than Event-Driven in
+non-blank application lines for the same nineteen operations, because every service carries its own
+configuration, database module, error classes, clock and handlers, plus the gateway and four HTTP
+adapters. Its test count is lower than Phase 3 and Phase 5: the services are smaller, and end-to-end
+coverage is concentrated in eight scenarios that cross process boundaries.
 
 ---
 
@@ -200,6 +205,12 @@ because the customer cannot be told "order placed" before they succeed. The conf
 an event consumed after the database commit, so it can fail or lag without undoing a paid order. The API
 response does not change; only the delivery guarantee does.
 
+Phase 6 draws the same line again, but at process boundaries. Every call in checkout crosses the network
+and every call can fail independently, so the flow is synchronous where the answer is needed immediately
+(reserve stock, charge the card) and best-effort after the local commit (the e-mail). It shows what
+synchronous communication costs when the callee is a separate deployable rather than an in-process
+function.
+
 ### Message Queue vs Event Bus
 
 A **message queue** is point-to-point: a producer sends a command or job, one consumer processes it, and
@@ -252,6 +263,11 @@ intermediate states are visible, so you need idempotency and careful ordering.
 
 Use a transaction when the work fits in one database. Use a saga when it genuinely spans services, and
 accept that you are trading consistency guarantees for availability and independence.
+
+Phase 6 has the **shape** of a saga and none of its durability: checkout calls catalog reserve, then
+payments charge, and compensates with release/refund when a later step fails. But there is no saga log and
+no recovery worker, so a crash between the charge and the local commit leaves a charge with no order. That
+gap is exactly what Phase 8 adds.
 
 ### Outbox vs Direct Publishing
 
@@ -321,12 +337,21 @@ architecture/
 │   ├── requirements.txt
 │   └── pytest.ini
 │
-├── 06-microservices/               # planned
+├── 06-microservices/               # implemented
+│   ├── gateway/                    # public API, routing only, no database
+│   ├── services/                   # customers, catalog, ordering, payments, notifications
+│   ├── tests/                      # per-service, gateway, end-to-end stack, architecture guards
+│   ├── run_all.py                  # starts six uvicorn processes
+│   ├── README.md
+│   ├── README.tr.md
+│   ├── requirements.txt
+│   └── pytest.ini
+│
 ├── 07-cqrs/                        # planned
 └── 08-advanced-patterns/           # planned
 ```
 
-Directories 06–08 are created when their phase starts. Empty placeholders would suggest progress that
+Directories 07–08 are created when their phase starts. Empty placeholders would suggest progress that
 does not exist.
 
 ---
@@ -339,9 +364,10 @@ does not exist.
 | Web framework | FastAPI | Typed DTOs, dependency injection, OpenAPI docs out of the box |
 | ORM | SQLAlchemy 2.x | Real transaction and constraint semantics; works with SQLite and PostgreSQL |
 | Validation | Pydantic 2.x | Request/response contracts and explicit validation errors |
-| Database | SQLite (Phase 1, default) | Zero setup; PostgreSQL where a phase's lesson requires it |
+| Database | SQLite (one file per service in Phase 6) | Zero setup; separate files make data ownership physical |
 | Tests | Pytest + HTTPX | Fast in-process tests, fixtures, clear assertions |
-| Messaging | RabbitMQ (Phase 5+) | Real broker semantics: queues, exchanges, routing, acknowledgements |
+| Messaging | RabbitMQ (Phase 5) | Real broker semantics: queues, exchanges, routing, acknowledgements |
+| Inter-service calls | HTTPX (Phase 6) | Explicit timeouts and pluggable transports; the network becomes a testable adapter |
 | Cache | Redis (Phase 8 only) | Demonstrates cache-aside and invalidation where it is justified |
 | Migrations | Alembic (when schema evolution matters) | `create_all()` is not a deployment strategy |
 
@@ -429,3 +455,6 @@ in front of you.
 
 → [Phase 5 — Event-Driven Architecture](05-event-driven/README.md) ·
 [Türkçe](05-event-driven/README.tr.md)
+
+→ [Phase 6 — Microservices](06-microservices/README.md) ·
+[Türkçe](06-microservices/README.tr.md)

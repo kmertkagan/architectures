@@ -3615,4 +3615,4 @@ consistency, duplicate risk and a lost-event gap that only an outbox closes.
 
 ← [Phase 4 — Modular Monolith](../04-modular-monolith/README.md) · [Lab Home](../README.md) · [Türkçe](README.tr.md)
 
-**Next:** Phase 6 — Microservices (planned).
+**Next:** [Phase 6 — Microservices](../06-microservices/README.md) · [Türkçe](../06-microservices/README.tr.md)

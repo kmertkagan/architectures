@@ -3597,4 +3597,4 @@ yinelenme riski ve yalnızca bir outbox'un kapatacağı kayıp olay boşluğudur
 
 ← [Aşama 4 — Modüler Monolit](../04-modular-monolith/README.tr.md) · [Laboratuvar Ana Sayfası](../README.tr.md) · [English](README.md)
 
-**Sonraki:** Aşama 6 — Mikroservisler (planlanıyor).
+**Sonraki:** [Aşama 6 — Mikroservisler](../06-microservices/README.tr.md) · [English](../06-microservices/README.md)

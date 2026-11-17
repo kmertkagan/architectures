@@ -77,7 +77,7 @@ Gerçek gateway yok. Sonu `0002` ile biten her kart numarası reddedilir; diğer
 | 03 | [`03-hexagonal-architecture/`](03-hexagonal-architecture/) | Hexagonal / Ports & Adapters | **Uygulandı** |
 | 04 | [`04-modular-monolith/`](04-modular-monolith/) | Açık modül sınırları olan modüler monolit | **Uygulandı** |
 | 05 | [`05-event-driven/`](05-event-driven/) | RabbitMQ ile olay tabanlı mimari | **Uygulandı** |
-| 06 | `06-microservices/` | Bağımsız servisler ve bağımsız veri | Planlandı |
+| 06 | [`06-microservices/`](06-microservices/) | Bağımsız servisler ve bağımsız veri | **Uygulandı** |
 | 07 | `07-cqrs/` | Okuma ve yazma modelleri ayrılmış CQRS | Planlandı |
 | 08 | `08-advanced-patterns/` | Outbox, saga, idempotency, Redis önbellekleme | Planlandı |
 
@@ -95,7 +95,7 @@ olarak listelenir. Dokümantasyon koddan sonra, gerçekte var olan davranışa g
 
 ## 3. Karşılaştırma Tablosu
 
-Tablo, aşamalar tamamlandıkça büyür. Aşama 1–5 satırları gerçek koda göre doldurulmuştur; planlanan
+Tablo, aşamalar tamamlandıkça büyür. Aşama 1–6 satırları gerçek koda göre doldurulmuştur; planlanan
 satırlar şu anda doğrulanmış sonuçları değil, hedeflenen öğrenme odağını kaydeder.
 
 | Mimari | Ana fikir | Karmaşıklık | Bakım kolaylığı | Ölçeklenebilirlik | Test edilebilirlik | Altyapı | En uygun kullanım |
@@ -105,7 +105,7 @@ satırlar şu anda doğrulanmış sonuçları değil, hedeflenen öğrenme odağ
 | **03 Hexagonal** | Uygulama çekirdeği etrafında açık portlar ve adapter'lar | Orta | Yüksek: adapter'lar taraflara göre değiştirilebilir | Dikey; adapter'lar bağımsız ölçeklenir | Yüksek: driven ve driving adapter'lar ikame edilebilir | Python süreci + SQLite | Birden fazla transport veya depolama arka ucu olan sistemler |
 | **04 Modüler Monolit** | Tek dağıtım, güçlü modül sınırları ve modül sahipliğinde veri | Orta–Yüksek | Sınırlar korunursa yüksek | Modül bazında yatay (kopyalarla ölçekleme) | Modül içinde yüksek; sınırlarda sözleşme testleri | Tek süreç + modül şemalı tek DB | Dağıtık operasyon istemeden mikroservis disiplini isteyen ekipler |
 | **05 Olay Tabanlı** | Modüller/servisler broker üzerinden olaylarla haberleşir | Yüksek | Orta: akışlar ayrışır ama izlemek zorlaşır | Yüksek: tüketiciler bağımsız ölçeklenir | Orta: broker ve async test düzeneği gerekir | RabbitMQ + worker'lar + DB | Bildirimler, entegrasyonlar, birden çok tüketicili iş akışları |
-| **06 Mikroservisler** | Bağımsız dağıtılabilen, kendi verisi olan servisler | Çok yüksek | Orta: yerel akıl yürütme kolay, global akıl yürütme zor | En yüksek: bağımsız ölçekleme ve dağıtım | Servis başına yüksek, uçtan uca zor | Broker, çoklu DB, servis keşfi, gözlemlenebilirlik | Bağımsız ekipleri ve ölçekleme ihtiyaçları olan büyük organizasyonlar |
+| **06 Mikroservisler** | Bağımsız dağıtılabilen, kendi verisi olan servisler | Çok yüksek | Orta: yerel akıl yürütme kolay, global akıl yürütme zor | En yüksek: bağımsız ölçekleme ve dağıtım | Servis başına yüksek, uçtan uca zor | Beş veritabanı + altı süreç + bir geçit | Bağımsız ekipleri ve ölçekleme ihtiyaçları olan büyük organizasyonlar |
 | **07 CQRS** | Yazma modeli ile okuma modelini ayır, her birini optimize et | Yüksek | Orta: tutarlı tutulacak iki model | Yüksek: okuma ve yazma ayrı ölçeklenir | Orta: iki taraf ve projeksiyon doğruluğu test edilir | DB + okuma deposu/projeksiyonlar | Okuma ağırlıklı sistemler, panolar, karmaşık sorgu ihtiyaçları |
 | **08 İleri Desenler** | Güvenilir olaylar için outbox, dağıtık işlemler için saga, idempotency, Redis cache | Çok yüksek | Orta: daha çok parça, ama hatalar açık | Yüksek | Orta–Yüksek: hata yolları bilinçli test edilmeli | RabbitMQ, Redis, DB, worker'lar | Ödeme akışları, dağıtık işlemler, at-least-once teslimat |
 
@@ -121,8 +121,9 @@ gereken kavram sayısıyla ölçülür.
 | 03 Hexagonal | 63 | 3.650 | 35 | 2.471 | 161 |
 | 04 Modüler Monolit | 62 | 3.159 | 24 | 1.635 | 138 |
 | 05 Olay Tabanlı | 69 | 3.785 | 25 | 2.014 | 159 |
+| 06 Mikroservisler | 86 | 5.375 | 18 | 2.079 | 111 |
 
-Sayılar sırasıyla `app/**/*.py` ve `tests/**/*.py` üzerinden sayılmıştır. Bir kalite puanı değildirler;
+Sayılar her aşamanın üretim ve test Python dosyaları üzerinden sayılmıştır. Bir kalite puanı değildirler;
 her sınırın maliyetini gösterirler. Hexagonal, açık port'lar, ikinci bir taşıma ve adapter ikame testleri
 karşılığında Clean'e göre yaklaşık %13 daha fazla uygulama kodu ve %22 daha fazla test kodu ekler.
 Modüler Monolit, CLI adapter'ını ve işlem başına port katmanını bıraktığı için Hexagonal'den biraz daha
@@ -130,7 +131,11 @@ küçüktür; ama katmanlı sürümden daha fazla sınıra özgü test taşır: 
 sözleşmeleri ve tablo sahipliğini zorlamak ise test maliyetidir. Olay Tabanlı, aynı HTTP API için Modüler
 Monolit'ten boş olmayan uygulama satırlarında yaklaşık %20, boş olmayan test satırlarında %23 daha büyüktür:
 büyüme bir olay sözlüğü, iki broker adapter'ı, bir tüketici, bir worker ve onların hata modlarını sabitleyen
-testlerdir.
+testlerdir. Mikroservisler, aynı on dokuz işlem için Olay Tabanlı'dan boş olmayan uygulama satırlarında
+yaklaşık %42 daha büyüktür, çünkü her servis kendi yapılandırmasını, veritabanı modülünü, hata sınıflarını,
+saatini ve işleyicilerini, artı geçidi ve dört HTTP adaptörünü taşır. Test sayısı Aşama 3 ve Aşama 5'ten
+düşüktür: servisler daha küçüktür ve uçtan uca kapsam süreç sınırlarını aşan sekiz senaryoda
+yoğunlaşmıştır.
 
 ---
 
@@ -200,6 +205,11 @@ Aşama 5 bu çizgiyi tek bir ödeme akışının içinde çizer. Sipariş, stok 
 sonra tüketilen bir olay olur; böylece ödenmiş bir siparişi geri almadan başarısız olabilir veya gecikebilir.
 API yanıtı değişmez; yalnızca teslimat garantisi değişir.
 
+Aşama 6 aynı çizgiyi yeniden çizer, ama süreç sınırlarında. Ödeme akışındaki her çağrı ağı aşar ve her
+çağrı bağımsız başarısız olabilir; bu yüzden akış yanıtın hemen gerektiği yerlerde (stoğu rezerve et, kartı
+çek) senkron, yerel commit sonrasında (e-posta) en iyi çabadır. Çağrılan süreç içi bir fonksiyon değil de
+ayrı bir dağıtılabilir birim olduğunda senkron iletişimin maliyetini gösterir.
+
 ### Mesaj Kuyruğu vs Olay Otobüsü (Event Bus)
 
 **Mesaj kuyruğu** noktadan noktaya çalışır: üretici bir komut veya iş gönderir, bir tüketici işler ve
@@ -252,6 +262,11 @@ ara durumlar görünür, bu yüzden idempotency ve dikkatli sıralamaya ihtiyaç
 
 İş tek bir veritabanına sığıyorsa transaction kullanın. İş gerçekten servisler arasına yayılıyorsa saga
 kullanın ve tutarlılık garantilerini erişilebilirlik ve bağımsızlık için takas ettiğinizi kabul edin.
+
+Aşama 6 bir saga'nın **şekline** sahiptir ve dayanıklılığının hiçbirine sahip değildir: ödeme akışı önce
+katalogda rezervasyon yapar, sonra ödemelerde çeker ve sonraki bir adım başarısız olursa bırakma/iade ile
+telafi eder. Ama saga günlüğü ve kurtarma işçisi yoktur, bu yüzden çekim ile yerel commit arasındaki bir
+çökme siparişsiz bir çekim bırakır. Bu boşluk tam olarak Aşama 8'in eklediğidir.
 
 ### Outbox vs Doğrudan Yayınlama
 
@@ -320,12 +335,21 @@ architecture/
 │   ├── requirements.txt
 │   └── pytest.ini
 │
-├── 06-microservices/               # planlandı
+├── 06-microservices/               # uygulandı
+│   ├── gateway/                    # genel API, yalnızca yönlendirme, veritabanı yok
+│   ├── services/                   # müşteriler, katalog, sipariş, ödemeler, bildirimler
+│   ├── tests/                      # servis başına, geçit, uçtan uca yığın, mimari korumalar
+│   ├── run_all.py                  # altı uvicorn süreci başlatır
+│   ├── README.md
+│   ├── README.tr.md
+│   ├── requirements.txt
+│   └── pytest.ini
+│
 ├── 07-cqrs/                        # planlandı
 └── 08-advanced-patterns/           # planlandı
 ```
 
-06–08 dizinleri aşamaları başladığında oluşturulur. Boş yer tutucular var olmayan bir ilerlemeyi
+07–08 dizinleri aşamaları başladığında oluşturulur. Boş yer tutucular var olmayan bir ilerlemeyi
 düşündürür.
 
 ---
@@ -338,9 +362,10 @@ düşündürür.
 | Web framework | FastAPI | Tipli DTO'lar, dependency injection, kutudan çıkan OpenAPI dokümantasyonu |
 | ORM | SQLAlchemy 2.x | Gerçek transaction ve kısıt semantiği; SQLite ve PostgreSQL ile çalışır |
 | Doğrulama | Pydantic 2.x | İstek/yanıt sözleşmeleri ve açık doğrulama hataları |
-| Veritabanı | SQLite (Aşama 1, varsayılan) | Sıfır kurulum; aşamanın dersi gerektirdiğinde PostgreSQL |
+| Veritabanı | SQLite (Aşama 6'da servis başına bir dosya) | Sıfır kurulum; ayrı dosyalar veri sahipliğini fiziksel kılar |
 | Testler | Pytest + HTTPX | Hızlı süreç içi testler, fixture'lar, net assertion'lar |
-| Mesajlaşma | RabbitMQ (Aşama 5+) | Gerçek broker semantiği: kuyruklar, exchange'ler, yönlendirme, acknowledgement |
+| Mesajlaşma | RabbitMQ (Aşama 5) | Gerçek broker semantiği: kuyruklar, exchange'ler, yönlendirme, acknowledgement |
+| Servisler arası çağrılar | HTTPX (Aşama 6) | Açık zaman aşımları ve takılabilir taşımalar; ağ test edilebilir bir adapter olur |
 | Önbellek | Redis (yalnızca Aşama 8) | Haklı olduğu yerde cache-aside ve invalidation gösterir |
 | Migration | Alembic (şema evrimi önemli olduğunda) | `create_all()` bir dağıtım stratejisi değildir |
 
@@ -427,3 +452,6 @@ anda üretilen bir mimari lab, her kararın gözünüzün önünde verildiği bi
 
 → [Aşama 5 — Olay Tabanlı Mimari](05-event-driven/README.tr.md) ·
 [English](05-event-driven/README.md)
+
+→ [Aşama 6 — Mikroservisler](06-microservices/README.tr.md) ·
+[English](06-microservices/README.md)
