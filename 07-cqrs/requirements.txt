@@ -1,0 +1,12 @@
+# CQRS phase dependencies.
+# The stack matches the earlier phases; no Redis, RabbitMQ or external service
+# is needed. The two SQLite files and the in-process projector are enough to
+# demonstrate command/query separation and its consistency trade-offs.
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+SQLAlchemy>=2.0.30,<3.0
+pydantic>=2.8,<3.0
+pydantic-settings>=2.4,<3.0
+email-validator>=2.2,<3.0
+pytest>=8.3,<9.0
+httpx>=0.27,<1.0

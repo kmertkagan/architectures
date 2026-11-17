@@ -3832,6 +3832,6 @@ Until then, the honest summary is this:
 
 ← [Phase 5 — Event-Driven Architecture](../05-event-driven/README.md) · [Lab Home](../README.md) · [Türkçe](README.tr.md)
 
-**Next:** Phase 7 — CQRS (planned).
+**Next:** [Phase 7 — CQRS (implemented)](../07-cqrs/README.md).
 
 

@@ -3835,4 +3835,4 @@ O zamana kadar dürüst özet şudur:
 
 ← [Aşama 5 — Olay Tabanlı Mimari](../05-event-driven/README.tr.md) · [Laboratuvar Ana Sayfası](../README.tr.md) · [English](README.md)
 
-**Sonraki:** Aşama 7 — CQRS (planlanıyor).
+**Sonraki:** [Aşama 7 — CQRS (uygulandı)](../07-cqrs/README.tr.md).

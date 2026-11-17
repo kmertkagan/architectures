@@ -78,7 +78,7 @@ No real gateway. Any card number ending in `0002` is declined; everything else i
 | 04 | [`04-modular-monolith/`](04-modular-monolith/) | Modular monolith with explicit module boundaries | **Implemented** |
 | 05 | [`05-event-driven/`](05-event-driven/) | Event-driven architecture with RabbitMQ | **Implemented** |
 | 06 | [`06-microservices/`](06-microservices/) | Microservices with independent services and data | **Implemented** |
-| 07 | `07-cqrs/` | CQRS with separated read and write models | Planned |
+| 07 | [`07-cqrs/`](07-cqrs/) | CQRS with separated read and write models | **Implemented** |
 | 08 | `08-advanced-patterns/` | Outbox, saga, idempotency, Redis caching | Planned |
 
 Each directory contains:
@@ -95,8 +95,8 @@ tests pass. Documentation is written after the code, against the behavior that a
 
 ## 3. Comparison Table
 
-The table grows as phases are completed. The Phase 1–6 rows are measured against the real code; planned
-rows currently record the intended learning focus, not verified results.
+The table grows as phases are completed. The Phase 1–7 rows are measured against the real code; the Phase 8
+row currently records the intended learning focus, not verified results.
 
 | Architecture | Main idea | Complexity | Maintainability | Scalability | Testability | Infrastructure | Best use cases |
 |---|---|---|---|---|---|---|---|
@@ -106,7 +106,7 @@ rows currently record the intended learning focus, not verified results.
 | **04 Modular Monolith** | One deployment, strong module boundaries and module-owned data | Medium–High | High if boundaries are enforced | Horizontal per module (scaled copies) | High within a module; contract tests at boundaries | One process + one DB with module schemas | Teams that want microservice discipline without distributed operations |
 | **05 Event-Driven** | Modules/services communicate through events on a broker | High | Medium: flows are decoupled but harder to trace | High: consumers scale independently | Medium: needs broker and async test harness | RabbitMQ + workers + DB | Notifications, integrations, workflows with several consumers |
 | **06 Microservices** | Independently deployable services with their own data | Very high | Medium: local reasoning is easy, global reasoning is hard | Highest: independent scaling and deployment | High per service, hard end-to-end | Five databases + six processes + a gateway | Large organizations with independent teams and scaling needs |
-| **07 CQRS** | Separate write model and read model, each optimized | High | Medium: two models to keep consistent | High: reads and writes scale separately | Medium: two sides to test plus projection correctness | DB + read store/projections | Read-heavy systems, dashboards, complex query needs |
+| **07 CQRS** | Separate write model and read model, each optimized | High | Medium: two models to keep consistent | High: reads and writes scale separately | Medium: two sides to test plus projection correctness | Two SQLite files + in-process projector | Read-heavy systems, dashboards, complex query needs |
 | **08 Advanced** | Outbox for reliable events, saga for distributed transactions, idempotency, Redis cache | Very high | Medium: more moving parts, but failures are explicit | High | Medium–High: failure paths must be tested deliberately | RabbitMQ, Redis, DB, workers | Payment flows, distributed transactions, at-least-once delivery |
 
 Complexity is measured in concepts a new developer must learn before making a safe change, not in lines
@@ -122,6 +122,7 @@ of code.
 | 04 Modular Monolith | 62 | 3,159 | 24 | 1,635 | 138 |
 | 05 Event-Driven | 69 | 3,785 | 25 | 2,014 | 159 |
 | 06 Microservices | 86 | 5,375 | 18 | 2,079 | 111 |
+| 07 CQRS | 51 | 3,619 | 25 | 1,846 | 130 |
 
 The numbers are counted from the production and test Python files of each phase. They are not a quality
 score; they show what each boundary costs. Hexagonal adds about 13% more application code and 22% more
@@ -135,7 +136,10 @@ worker and the tests that pin their failure modes. Microservices is about 42% la
 non-blank application lines for the same nineteen operations, because every service carries its own
 configuration, database module, error classes, clock and handlers, plus the gateway and four HTTP
 adapters. Its test count is lower than Phase 3 and Phase 5: the services are smaller, and end-to-end
-coverage is concentrated in eight scenarios that cross process boundaries.
+coverage is concentrated in eight scenarios that cross process boundaries. Phase 7 is smaller than Phase 6
+in application lines because it returns to one deployable, yet it has more test files because commands,
+queries, projections and architecture guards each need dedicated coverage. It has two databases rather than
+five and keeps the public contract at nineteen operations.
 
 ---
 
@@ -240,6 +244,12 @@ and eventually consistent.
 CQRS is not a synonym for "better". It roughly doubles the model surface and requires projection
 maintenance, rebuilds and consistency thinking. Use it when read and write workloads genuinely diverge.
 
+[Phase 7](07-cqrs/README.md) implements this literally: `write_*` tables live in one SQLite file,
+`read_*` tables in another, and `app/projections.py` is the only module allowed to bridge them. Commands
+return DTOs, queries return the same DTOs from denormalized views, and a failed projection produces
+`503 projection_error` because the write already committed. A rebuild command and architecture tests keep
+the two sides honest.
+
 ### CQRS vs Event Sourcing
 
 CQRS separates **how you read** from **how you write**. Event sourcing changes **what you store**: instead
@@ -250,6 +260,10 @@ They are often combined but independent. You can have CQRS with a normal state-s
 (Phase 7), and you can have event sourcing without separate read models. Event sourcing gives a perfect
 audit log and temporal queries, and costs schema evolution for events, snapshots, replays and a steeper
 learning curve.
+
+[Phase 7](07-cqrs/README.md) is the concrete CQRS-without-event-sourcing example: the write store keeps
+current state in normalized tables and the read store is derived from it. Its projection events carry only
+aggregate keys, not event history, so a rebuild re-copies current state instead of replaying a log.
 
 ### Saga vs Database Transactions
 
@@ -347,12 +361,20 @@ architecture/
 │   ├── requirements.txt
 │   └── pytest.ini
 │
-├── 07-cqrs/                        # planned
+├── 07-cqrs/                        # implemented
+│   ├── app/                        # shared, adapters, write, read, projections, api
+│   ├── tests/                      # API, domain, write, read, projections, architecture guards
+│   ├── app/rebuild.py              # read-model recovery command
+│   ├── README.md
+│   ├── README.tr.md
+│   ├── requirements.txt
+│   └── pytest.ini
+│
 └── 08-advanced-patterns/           # planned
 ```
 
-Directories 07–08 are created when their phase starts. Empty placeholders would suggest progress that
-does not exist.
+Directory 08 is created when its phase starts. Empty placeholders would suggest progress that does not
+exist.
 
 ---
 
@@ -364,7 +386,7 @@ does not exist.
 | Web framework | FastAPI | Typed DTOs, dependency injection, OpenAPI docs out of the box |
 | ORM | SQLAlchemy 2.x | Real transaction and constraint semantics; works with SQLite and PostgreSQL |
 | Validation | Pydantic 2.x | Request/response contracts and explicit validation errors |
-| Database | SQLite (one file per service in Phase 6) | Zero setup; separate files make data ownership physical |
+| Database | SQLite (one file per service in Phase 6, two files in Phase 7) | Zero setup; separate files make data ownership and read/write separation physical |
 | Tests | Pytest + HTTPX | Fast in-process tests, fixtures, clear assertions |
 | Messaging | RabbitMQ (Phase 5) | Real broker semantics: queues, exchanges, routing, acknowledgements |
 | Inter-service calls | HTTPX (Phase 6) | Explicit timeouts and pluggable transports; the network becomes a testable adapter |
@@ -458,3 +480,6 @@ in front of you.
 
 → [Phase 6 — Microservices](06-microservices/README.md) ·
 [Türkçe](06-microservices/README.tr.md)
+
+→ [Phase 7 — CQRS](07-cqrs/README.md) ·
+[Türkçe](07-cqrs/README.tr.md)

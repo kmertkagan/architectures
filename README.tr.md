@@ -78,7 +78,7 @@ Gerçek gateway yok. Sonu `0002` ile biten her kart numarası reddedilir; diğer
 | 04 | [`04-modular-monolith/`](04-modular-monolith/) | Açık modül sınırları olan modüler monolit | **Uygulandı** |
 | 05 | [`05-event-driven/`](05-event-driven/) | RabbitMQ ile olay tabanlı mimari | **Uygulandı** |
 | 06 | [`06-microservices/`](06-microservices/) | Bağımsız servisler ve bağımsız veri | **Uygulandı** |
-| 07 | `07-cqrs/` | Okuma ve yazma modelleri ayrılmış CQRS | Planlandı |
+| 07 | [`07-cqrs/`](07-cqrs/) | Okuma ve yazma modelleri ayrılmış CQRS | **Uygulandı** |
 | 08 | `08-advanced-patterns/` | Outbox, saga, idempotency, Redis önbellekleme | Planlandı |
 
 Her dizin şunları içerir:
@@ -95,8 +95,8 @@ olarak listelenir. Dokümantasyon koddan sonra, gerçekte var olan davranışa g
 
 ## 3. Karşılaştırma Tablosu
 
-Tablo, aşamalar tamamlandıkça büyür. Aşama 1–6 satırları gerçek koda göre doldurulmuştur; planlanan
-satırlar şu anda doğrulanmış sonuçları değil, hedeflenen öğrenme odağını kaydeder.
+Tablo, aşamalar tamamlandıkça büyür. Aşama 1–7 satırları gerçek koda göre doldurulmuştur; Aşama 8 satırı
+şu anda doğrulanmış sonuçları değil, hedeflenen öğrenme odağını kaydeder.
 
 | Mimari | Ana fikir | Karmaşıklık | Bakım kolaylığı | Ölçeklenebilirlik | Test edilebilirlik | Altyapı | En uygun kullanım |
 |---|---|---|---|---|---|---|---|
@@ -106,7 +106,7 @@ satırlar şu anda doğrulanmış sonuçları değil, hedeflenen öğrenme odağ
 | **04 Modüler Monolit** | Tek dağıtım, güçlü modül sınırları ve modül sahipliğinde veri | Orta–Yüksek | Sınırlar korunursa yüksek | Modül bazında yatay (kopyalarla ölçekleme) | Modül içinde yüksek; sınırlarda sözleşme testleri | Tek süreç + modül şemalı tek DB | Dağıtık operasyon istemeden mikroservis disiplini isteyen ekipler |
 | **05 Olay Tabanlı** | Modüller/servisler broker üzerinden olaylarla haberleşir | Yüksek | Orta: akışlar ayrışır ama izlemek zorlaşır | Yüksek: tüketiciler bağımsız ölçeklenir | Orta: broker ve async test düzeneği gerekir | RabbitMQ + worker'lar + DB | Bildirimler, entegrasyonlar, birden çok tüketicili iş akışları |
 | **06 Mikroservisler** | Bağımsız dağıtılabilen, kendi verisi olan servisler | Çok yüksek | Orta: yerel akıl yürütme kolay, global akıl yürütme zor | En yüksek: bağımsız ölçekleme ve dağıtım | Servis başına yüksek, uçtan uca zor | Beş veritabanı + altı süreç + bir geçit | Bağımsız ekipleri ve ölçekleme ihtiyaçları olan büyük organizasyonlar |
-| **07 CQRS** | Yazma modeli ile okuma modelini ayır, her birini optimize et | Yüksek | Orta: tutarlı tutulacak iki model | Yüksek: okuma ve yazma ayrı ölçeklenir | Orta: iki taraf ve projeksiyon doğruluğu test edilir | DB + okuma deposu/projeksiyonlar | Okuma ağırlıklı sistemler, panolar, karmaşık sorgu ihtiyaçları |
+| **07 CQRS** | Yazma modeli ile okuma modelini ayır, her birini optimize et | Yüksek | Orta: tutarlı tutulacak iki model | Yüksek: okuma ve yazma ayrı ölçeklenir | Orta: iki taraf ve projeksiyon doğruluğu test edilir | İki SQLite dosyası + süreç içi projeksiyon | Okuma ağırlıklı sistemler, panolar, karmaşık sorgu ihtiyaçları |
 | **08 İleri Desenler** | Güvenilir olaylar için outbox, dağıtık işlemler için saga, idempotency, Redis cache | Çok yüksek | Orta: daha çok parça, ama hatalar açık | Yüksek | Orta–Yüksek: hata yolları bilinçli test edilmeli | RabbitMQ, Redis, DB, worker'lar | Ödeme akışları, dağıtık işlemler, at-least-once teslimat |
 
 Karmaşıklık, kod satırıyla değil, güvenli bir değişiklik yapmadan önce yeni bir geliştiricinin öğrenmesi
@@ -122,6 +122,7 @@ gereken kavram sayısıyla ölçülür.
 | 04 Modüler Monolit | 62 | 3.159 | 24 | 1.635 | 138 |
 | 05 Olay Tabanlı | 69 | 3.785 | 25 | 2.014 | 159 |
 | 06 Mikroservisler | 86 | 5.375 | 18 | 2.079 | 111 |
+| 07 CQRS | 51 | 3.619 | 25 | 1.846 | 130 |
 
 Sayılar her aşamanın üretim ve test Python dosyaları üzerinden sayılmıştır. Bir kalite puanı değildirler;
 her sınırın maliyetini gösterirler. Hexagonal, açık port'lar, ikinci bir taşıma ve adapter ikame testleri
@@ -135,7 +136,9 @@ testlerdir. Mikroservisler, aynı on dokuz işlem için Olay Tabanlı'dan boş o
 yaklaşık %42 daha büyüktür, çünkü her servis kendi yapılandırmasını, veritabanı modülünü, hata sınıflarını,
 saatini ve işleyicilerini, artı geçidi ve dört HTTP adaptörünü taşır. Test sayısı Aşama 3 ve Aşama 5'ten
 düşüktür: servisler daha küçüktür ve uçtan uca kapsam süreç sınırlarını aşan sekiz senaryoda
-yoğunlaşmıştır.
+yoğunlaşmıştır. Aşama 7, tek dağıtılabilir birime döndüğü için uygulama satırlarında Aşama 6'dan
+küçüktür; ama komutlar, sorgular, projeksiyonlar ve mimari korumalar ayrı kapsam istediği için daha fazla
+test dosyası vardır. Beş yerine iki veritabanı kullanır ve genel sözleşmeyi on dokuz işlemde tutar.
 
 ---
 
@@ -240,6 +243,12 @@ CQRS "daha iyi"nin eş anlamlısı değildir. Model yüzeyini kabaca ikiye katla
 yeniden inşa ve tutarlılık düşüncesi gerektirir. Okuma ve yazma iş yükleri gerçekten ayrıştığında
 kullanın.
 
+[Aşama 7](07-cqrs/README.tr.md) bunu harfiyen uygular: `write_*` tabloları bir SQLite dosyasında,
+`read_*` tabloları diğerindedir ve `app/projections.py` iki tarafı birleştirmesine izin verilen tek
+modüldür. Komutlar DTO döndürür, sorgular denormalize görünümlerden aynı DTO'ları üretir; projeksiyon
+başarısız olursa yazma zaten commit edildiği için `503 projection_error` ortaya çıkar. Yeniden inşa komutu
+ve mimari testler iki tarafı dürüst tutar.
+
 ### CQRS vs Event Sourcing
 
 CQRS **nasıl okuduğunuzu** yazmaktan ayırır. Event sourcing **neyi sakladığınızı** değiştirir: mevcut
@@ -249,6 +258,11 @@ Sıklıkla birlikte kullanılırlar ama bağımsızdırlar. Normal durum saklaya
 (Aşama 7) olabilir ve ayrı okuma modelleri olmadan event sourcing olabilir. Event sourcing mükemmel bir
 denetim kaydı ve zamansal sorgular verir; karşılığında olaylar için şema evrimi, snapshot'lar, replay'ler
 ve daha dik bir öğrenme eğrisi ister.
+
+[Aşama 7](07-cqrs/README.tr.md), event sourcing olmadan CQRS'un somut örneğidir: yazma deposu güncel
+durumu normalleştirilmiş tablolarında tutar, okuma deposu ondan türetilir. Projeksiyon olayları yalnızca
+aggregate anahtarları taşır, olay geçmişini değil; bu yüzden yeniden inşa günlük oynatmak yerine güncel
+durumu yeniden kopyalar.
 
 ### Saga vs Veritabanı Transaction'ları
 
@@ -345,12 +359,19 @@ architecture/
 │   ├── requirements.txt
 │   └── pytest.ini
 │
-├── 07-cqrs/                        # planlandı
+├── 07-cqrs/                        # uygulandı
+│   ├── app/                        # shared, adapters, write, read, projections, api
+│   ├── tests/                      # API, domain, write, read, projeksiyon, mimari korumalar
+│   ├── app/rebuild.py              # okuma modeli kurtarma komutu
+│   ├── README.md
+│   ├── README.tr.md
+│   ├── requirements.txt
+│   └── pytest.ini
+│
 └── 08-advanced-patterns/           # planlandı
 ```
 
-07–08 dizinleri aşamaları başladığında oluşturulur. Boş yer tutucular var olmayan bir ilerlemeyi
-düşündürür.
+08 dizini aşaması başladığında oluşturulur. Boş yer tutucular var olmayan bir ilerlemeyi düşündürür.
 
 ---
 
@@ -362,7 +383,7 @@ düşündürür.
 | Web framework | FastAPI | Tipli DTO'lar, dependency injection, kutudan çıkan OpenAPI dokümantasyonu |
 | ORM | SQLAlchemy 2.x | Gerçek transaction ve kısıt semantiği; SQLite ve PostgreSQL ile çalışır |
 | Doğrulama | Pydantic 2.x | İstek/yanıt sözleşmeleri ve açık doğrulama hataları |
-| Veritabanı | SQLite (Aşama 6'da servis başına bir dosya) | Sıfır kurulum; ayrı dosyalar veri sahipliğini fiziksel kılar |
+| Veritabanı | SQLite (Aşama 6'da servis başına bir dosya, Aşama 7'de iki dosya) | Sıfır kurulum; ayrı dosyalar veri sahipliğini ve okuma/yazma ayrımını fiziksel kılar |
 | Testler | Pytest + HTTPX | Hızlı süreç içi testler, fixture'lar, net assertion'lar |
 | Mesajlaşma | RabbitMQ (Aşama 5) | Gerçek broker semantiği: kuyruklar, exchange'ler, yönlendirme, acknowledgement |
 | Servisler arası çağrılar | HTTPX (Aşama 6) | Açık zaman aşımları ve takılabilir taşımalar; ağ test edilebilir bir adapter olur |
@@ -455,3 +476,6 @@ anda üretilen bir mimari lab, her kararın gözünüzün önünde verildiği bi
 
 → [Aşama 6 — Mikroservisler](06-microservices/README.tr.md) ·
 [English](06-microservices/README.md)
+
+→ [Aşama 7 — CQRS](07-cqrs/README.tr.md) ·
+[English](07-cqrs/README.md)
