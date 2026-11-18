@@ -79,7 +79,7 @@ No real gateway. Any card number ending in `0002` is declined; everything else i
 | 05 | [`05-event-driven/`](05-event-driven/) | Event-driven architecture with RabbitMQ | **Implemented** |
 | 06 | [`06-microservices/`](06-microservices/) | Microservices with independent services and data | **Implemented** |
 | 07 | [`07-cqrs/`](07-cqrs/) | CQRS with separated read and write models | **Implemented** |
-| 08 | `08-advanced-patterns/` | Outbox, saga, idempotency, Redis caching | Planned |
+| 08 | [`08-advanced-patterns/`](08-advanced-patterns/) | Outbox, saga, idempotency, Redis caching | **Implemented** |
 
 Each directory contains:
 
@@ -88,15 +88,14 @@ Each directory contains:
 - `README.tr.md` in Turkish with the same content,
 - tests that prove the business rules.
 
-Planned phases are added one at a time. A phase is only listed as implemented when its code runs and its
-tests pass. Documentation is written after the code, against the behavior that actually exists.
+Phases were added one at a time. A phase is only listed as implemented when its code runs and its tests
+pass. Documentation is written after the code, against the behavior that actually exists.
 
 ---
 
 ## 3. Comparison Table
 
-The table grows as phases are completed. The Phase 1–7 rows are measured against the real code; the Phase 8
-row currently records the intended learning focus, not verified results.
+All eight rows are measured against the real code. No phase is marked implemented until its tests pass.
 
 | Architecture | Main idea | Complexity | Maintainability | Scalability | Testability | Infrastructure | Best use cases |
 |---|---|---|---|---|---|---|---|
@@ -123,6 +122,7 @@ of code.
 | 05 Event-Driven | 69 | 3,785 | 25 | 2,014 | 159 |
 | 06 Microservices | 86 | 5,375 | 18 | 2,079 | 111 |
 | 07 CQRS | 51 | 3,619 | 25 | 1,846 | 130 |
+| 08 Advanced | 90 | 5,625 | 29 | 2,825 | 189 |
 
 The numbers are counted from the production and test Python files of each phase. They are not a quality
 score; they show what each boundary costs. Hexagonal adds about 13% more application code and 22% more
@@ -139,7 +139,10 @@ adapters. Its test count is lower than Phase 3 and Phase 5: the services are sma
 coverage is concentrated in eight scenarios that cross process boundaries. Phase 7 is smaller than Phase 6
 in application lines because it returns to one deployable, yet it has more test files because commands,
 queries, projections and architecture guards each need dedicated coverage. It has two databases rather than
-five and keeps the public contract at nineteen operations.
+five and keeps the public contract at nineteen operations. Phase 8 is the largest single-phase jump:
+advanced patterns add four infrastructure seams (outbox, saga, idempotency store, cache) and four new
+failure-path test files while keeping the same nineteen operations. That growth is the price of making
+retries, crashes and cache staleness explicit instead of hoping they do not happen.
 
 ---
 
@@ -280,8 +283,9 @@ accept that you are trading consistency guarantees for availability and independ
 
 Phase 6 has the **shape** of a saga and none of its durability: checkout calls catalog reserve, then
 payments charge, and compensates with release/refund when a later step fails. But there is no saga log and
-no recovery worker, so a crash between the charge and the local commit leaves a charge with no order. That
-gap is exactly what Phase 8 adds.
+no recovery worker, so a crash between the charge and the local commit leaves a charge with no order.
+[Phase 8](08-advanced-patterns/README.md) closes that gap with a durable saga log, compensations and a
+recovery CLI that resumes from stored state.
 
 ### Outbox vs Direct Publishing
 
@@ -298,8 +302,9 @@ Phase 5 shows direct publishing and its failure mode; Phase 8 shows the outbox f
 business write commits first and the event is published afterwards, so a rollback can never emit a
 phantom event. The reverse case is real and is tested: if publishing fails after the commit, the order and
 stock survive, the notification is lost, and the HTTP client may still have received `201` because the
-publish happens in dependency teardown. Phase 5 has no outbox table, no idempotency store and no retries;
-those absences are named rather than hidden.
+publish happens in dependency teardown. In Phase 8 the event row is committed with the business data, the
+relay retries pending rows, and a processed-event marker prevents duplicate notifications. At-least-once
+replaces silent loss; exactly-once is not promised.
 
 ---
 
@@ -370,11 +375,20 @@ architecture/
 │   ├── requirements.txt
 │   └── pytest.ini
 │
-└── 08-advanced-patterns/           # planned
+└── 08-advanced-patterns/           # implemented
+    ├── app/                        # modules, outbox, saga, cache, idempotency, messaging, api
+    ├── tests/                      # API, domain, module, outbox, saga, cache, idempotency guards
+    ├── data/                       # local SQLite file (gitignored)
+    ├── app/relay.py                # outbox delivery command
+    ├── app/recover.py              # saga recovery command
+    ├── README.md
+    ├── README.tr.md
+    ├── requirements.txt
+    └── pytest.ini
 ```
 
-Directory 08 is created when its phase starts. Empty placeholders would suggest progress that does not
-exist.
+Every phase directory is self-contained: it has its own virtual environment, tests and documentation, and
+no phase imports application code from another phase.
 
 ---
 
@@ -386,7 +400,7 @@ exist.
 | Web framework | FastAPI | Typed DTOs, dependency injection, OpenAPI docs out of the box |
 | ORM | SQLAlchemy 2.x | Real transaction and constraint semantics; works with SQLite and PostgreSQL |
 | Validation | Pydantic 2.x | Request/response contracts and explicit validation errors |
-| Database | SQLite (one file per service in Phase 6, two files in Phase 7) | Zero setup; separate files make data ownership and read/write separation physical |
+| Database | SQLite (one file per service in Phase 6, two files in Phase 7, one file with infrastructure tables in Phase 8) | Zero setup; separate files make data ownership and read/write separation physical |
 | Tests | Pytest + HTTPX | Fast in-process tests, fixtures, clear assertions |
 | Messaging | RabbitMQ (Phase 5) | Real broker semantics: queues, exchanges, routing, acknowledgements |
 | Inter-service calls | HTTPX (Phase 6) | Explicit timeouts and pluggable transports; the network becomes a testable adapter |

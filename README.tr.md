@@ -79,7 +79,7 @@ Gerçek gateway yok. Sonu `0002` ile biten her kart numarası reddedilir; diğer
 | 05 | [`05-event-driven/`](05-event-driven/) | RabbitMQ ile olay tabanlı mimari | **Uygulandı** |
 | 06 | [`06-microservices/`](06-microservices/) | Bağımsız servisler ve bağımsız veri | **Uygulandı** |
 | 07 | [`07-cqrs/`](07-cqrs/) | Okuma ve yazma modelleri ayrılmış CQRS | **Uygulandı** |
-| 08 | `08-advanced-patterns/` | Outbox, saga, idempotency, Redis önbellekleme | Planlandı |
+| 08 | [`08-advanced-patterns/`](08-advanced-patterns/) | Outbox, saga, idempotency, Redis önbellekleme | **Uygulandı** |
 
 Her dizin şunları içerir:
 
@@ -88,15 +88,15 @@ Her dizin şunları içerir:
 - aynı içerikle Türkçe `README.tr.md`,
 - iş kurallarını kanıtlayan testler.
 
-Planlanan aşamalar teker teker eklenir. Bir aşama ancak kodu çalışıyor ve testleri geçiyorsa "uygulandı"
+Aşamalar teker teker eklendi. Bir aşama ancak kodu çalışıyor ve testleri geçiyorsa "uygulandı"
 olarak listelenir. Dokümantasyon koddan sonra, gerçekte var olan davranışa göre yazılır.
 
 ---
 
 ## 3. Karşılaştırma Tablosu
 
-Tablo, aşamalar tamamlandıkça büyür. Aşama 1–7 satırları gerçek koda göre doldurulmuştur; Aşama 8 satırı
-şu anda doğrulanmış sonuçları değil, hedeflenen öğrenme odağını kaydeder.
+Sekiz satırın tamamı gerçek koda göre ölçülmüştür. Bir aşama ancak testleri geçtiğinde "uygulandı" olarak
+işaretlenir.
 
 | Mimari | Ana fikir | Karmaşıklık | Bakım kolaylığı | Ölçeklenebilirlik | Test edilebilirlik | Altyapı | En uygun kullanım |
 |---|---|---|---|---|---|---|---|
@@ -123,6 +123,7 @@ gereken kavram sayısıyla ölçülür.
 | 05 Olay Tabanlı | 69 | 3.785 | 25 | 2.014 | 159 |
 | 06 Mikroservisler | 86 | 5.375 | 18 | 2.079 | 111 |
 | 07 CQRS | 51 | 3.619 | 25 | 1.846 | 130 |
+| 08 İleri Desenler | 90 | 5.625 | 29 | 2.825 | 189 |
 
 Sayılar her aşamanın üretim ve test Python dosyaları üzerinden sayılmıştır. Bir kalite puanı değildirler;
 her sınırın maliyetini gösterirler. Hexagonal, açık port'lar, ikinci bir taşıma ve adapter ikame testleri
@@ -138,7 +139,10 @@ saatini ve işleyicilerini, artı geçidi ve dört HTTP adaptörünü taşır. T
 düşüktür: servisler daha küçüktür ve uçtan uca kapsam süreç sınırlarını aşan sekiz senaryoda
 yoğunlaşmıştır. Aşama 7, tek dağıtılabilir birime döndüğü için uygulama satırlarında Aşama 6'dan
 küçüktür; ama komutlar, sorgular, projeksiyonlar ve mimari korumalar ayrı kapsam istediği için daha fazla
-test dosyası vardır. Beş yerine iki veritabanı kullanır ve genel sözleşmeyi on dokuz işlemde tutar.
+test dosyası vardır. Beş yerine iki veritabanı kullanır ve genel sözleşmeyi on dokuz işlemde tutar. Aşama 8,
+tek aşamadaki en büyük büyümedir: dört altyapı sınırı (outbox, saga, idempotency deposu, önbellek) ve dört
+yeni hata yolu test dosyası ekler; buna karşılık aynı on dokuz işlemi korur. Bu büyüme; yeniden denemeleri,
+çökmeleri ve önbellek bayatlığını ummak yerine görünür karmanın bedelidir.
 
 ---
 
@@ -280,7 +284,8 @@ kullanın ve tutarlılık garantilerini erişilebilirlik ve bağımsızlık içi
 Aşama 6 bir saga'nın **şekline** sahiptir ve dayanıklılığının hiçbirine sahip değildir: ödeme akışı önce
 katalogda rezervasyon yapar, sonra ödemelerde çeker ve sonraki bir adım başarısız olursa bırakma/iade ile
 telafi eder. Ama saga günlüğü ve kurtarma işçisi yoktur, bu yüzden çekim ile yerel commit arasındaki bir
-çökme siparişsiz bir çekim bırakır. Bu boşluk tam olarak Aşama 8'in eklediğidir.
+çökme siparişsiz bir çekim bırakır. [Aşama 8](08-advanced-patterns/README.md) bu boşluğu dayanıklı saga
+günlüğü, telafiler ve kayıtlı durumdan devam eden kurtarma CLI'si ile kapatır.
 
 ### Outbox vs Doğrudan Yayınlama
 
@@ -296,8 +301,9 @@ Aşama 5 doğrudan yayınlamayı ve hata modunu gösterir; Aşama 8 outbox çöz
 yazımı önce commit edilir ve olay sonradan yayınlanır, böylece bir geri alma asla hayalet olay üretemez.
 Ters durum gerçektir ve test edilir: commit'ten sonra yayınlama başarısız olursa sipariş ve stok sağ kalır,
 bildirim kaybolur ve yayınlama bağımlılık teardown'ında gerçekleştiği için HTTP istemcisi `201`'i yine de
-almış olabilir. Aşama 5'te outbox tablosu, idempotency deposu ve yeniden denemeler yoktur; bu yokluklar
-gizlenmez, adlandırılır.
+almış olabilir. Aşama 8'de olay satırı iş verisiyle birlikte commit edilir, relay bekleyen satırları yeniden
+dener ve işlenen olay kaydı yinelenen bildirimleri engeller. Sessiz kaybın yerini at-least-once alır;
+exactly-once vaat edilmez.
 
 ---
 
@@ -368,10 +374,20 @@ architecture/
 │   ├── requirements.txt
 │   └── pytest.ini
 │
-└── 08-advanced-patterns/           # planlandı
+└── 08-advanced-patterns/           # uygulandı
+    ├── app/                        # modüller, outbox, saga, cache, idempotency, messaging, api
+    ├── tests/                      # API, domain, modül, outbox, saga, cache, idempotency korumaları
+    ├── data/                       # yerel SQLite dosyası (git tarafından yok sayılır)
+    ├── app/relay.py                # outbox teslim komutu
+    ├── app/recover.py              # saga kurtarma komutu
+    ├── README.md
+    ├── README.tr.md
+    ├── requirements.txt
+    └── pytest.ini
 ```
 
-08 dizini aşaması başladığında oluşturulur. Boş yer tutucular var olmayan bir ilerlemeyi düşündürür.
+Her aşama dizini kendi kendine yeterlidir: kendi sanal ortamı, testleri ve dokümantasyonu vardır ve hiçbir
+aşama başka bir aşamanın uygulama kodunu içe aktarmaz.
 
 ---
 
@@ -383,7 +399,7 @@ architecture/
 | Web framework | FastAPI | Tipli DTO'lar, dependency injection, kutudan çıkan OpenAPI dokümantasyonu |
 | ORM | SQLAlchemy 2.x | Gerçek transaction ve kısıt semantiği; SQLite ve PostgreSQL ile çalışır |
 | Doğrulama | Pydantic 2.x | İstek/yanıt sözleşmeleri ve açık doğrulama hataları |
-| Veritabanı | SQLite (Aşama 6'da servis başına bir dosya, Aşama 7'de iki dosya) | Sıfır kurulum; ayrı dosyalar veri sahipliğini ve okuma/yazma ayrımını fiziksel kılar |
+| Veritabanı | SQLite (Aşama 6'da servis başına bir dosya, Aşama 7'de iki dosya, Aşama 8'de altyapı tablolarıyla bir dosya) | Sıfır kurulum; ayrı dosyalar veri sahipliğini ve okuma/yazma ayrımını fiziksel kılar |
 | Testler | Pytest + HTTPX | Hızlı süreç içi testler, fixture'lar, net assertion'lar |
 | Mesajlaşma | RabbitMQ (Aşama 5) | Gerçek broker semantiği: kuyruklar, exchange'ler, yönlendirme, acknowledgement |
 | Servisler arası çağrılar | HTTPX (Aşama 6) | Açık zaman aşımları ve takılabilir taşımalar; ağ test edilebilir bir adapter olur |

@@ -16,7 +16,7 @@ Tests:          130 collected (123 test functions), all offline
 ```
 
 Previous phase: [Phase 6 - Microservices](../06-microservices/README.md)  
-Next phase: Phase 8 - Advanced Patterns (planned)
+Next phase: [Phase 8 - Advanced Patterns](../08-advanced-patterns/README.md)
 
 ---
 
@@ -1791,4 +1791,4 @@ a rebuild command that operators must know about
 
 ⬅️ [Phase 6 - Microservices](../06-microservices/README.md)  •  [Lab Home](../README.md)  •  [Türkçe](README.tr.md)
 
-**Next:** Phase 8 - Advanced Patterns (planned).
+**Next:** [Phase 8 - Advanced Patterns](../08-advanced-patterns/README.md).

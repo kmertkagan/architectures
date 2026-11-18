@@ -16,7 +16,7 @@ Testler:      130 toplanan test (123 test fonksiyonu), tamamı çevrimdışı
 ```
 
 Önceki aşama: [Aşama 6 - Mikroservisler](../06-microservices/README.tr.md)  
-Sonraki aşama: Aşama 8 - İleri Desenler (planlanıyor)
+Sonraki aşama: [Aşama 8 - İleri Desenler](../08-advanced-patterns/README.tr.md)
 
 ---
 
@@ -1806,4 +1806,4 @@ operatörlerin bilmesi gereken bir rebuild komutu
 
 ⬅️ [Aşama 6 - Mikroservisler](../06-microservices/README.tr.md)  •  [Laboratuvar Ana Sayfası](../README.tr.md)  •  [English](README.md)
 
-**Sonraki:** Aşama 8 - İleri Desenler (planlanıyor).
+**Sonraki:** [Aşama 8 - İleri Desenler](../08-advanced-patterns/README.tr.md).
